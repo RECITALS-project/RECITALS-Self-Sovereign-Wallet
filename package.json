@@ -1,0 +1,40 @@
+{
+  "name": "recitals-ssw-veramo",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start:api": "ts-node src/api/index.ts",
+    "start:issuer": "ts-node src/issuer/index.ts",
+    "start:verifier": "ts-node src/verifier/index.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@sphereon/openid4vci-client": "^0.4.0",
+    "@veramo/core": "^6.0.0",
+    "@veramo/credential-w3c": "^6.0.0",
+    "@veramo/data-store": "^6.0.0",
+    "@veramo/did-manager": "^6.0.0",
+    "@veramo/did-provider-key": "^6.0.0",
+    "@veramo/did-resolver": "^6.0.0",
+    "@veramo/key-manager": "^6.0.0",
+    "@veramo/kms-local": "^6.0.0",
+    "axios": "^1.9.0",
+    "did-resolver": "^4.1.0",
+    "express": "^5.1.0",
+    "inquirer": "^12.6.3",
+    "jose": "^6.0.11",
+    "node-fetch": "^3.3.2",
+    "reflect-metadata": "^0.2.2",
+    "sqlite3": "^5.1.7",
+    "typeorm": "^0.3.24"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.15.24",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3"
+  }
+}
