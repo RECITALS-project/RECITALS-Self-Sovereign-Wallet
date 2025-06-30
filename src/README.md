@@ -6,6 +6,7 @@ This project is a Self-Sovereign Wallet (SSW) built with the Veramo framework, s
 - ✅ Receiving and storing VCs
 - ✅ Listing VCs
 - ✅ Presenting VCs
+- ✅ Delete VCs
 
 This wallet acts as a **Holder** for Verifiable Credentials and interacts with a local **Issuer** and **Verifier**.
 
@@ -48,6 +49,16 @@ curl -X POST http://localhost:3000/present-vc \
   -d '{
     "hashes": [
       <your_vc_hash>
+    ]
+  }'
+
+#Delete VC
+curl -X DELETE http://localhost:3000/delete-vc \
+  -H "Content-Type: application/json" \
+  -d '{
+    "hashes": [
+      "vc_hash",
+      ...
     ]
   }'
 
