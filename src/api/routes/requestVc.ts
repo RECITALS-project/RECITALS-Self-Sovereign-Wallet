@@ -1,57 +1,53 @@
-// src/api/routes/requestVc.ts
-import { Request, Response } from 'express';
-import axios from 'axios';
-import { agent } from '../../agent';
+import { Request, Response } from 'express'
+import axios from 'axios'
+import { dbConnection } from '../../db'
+import { Identity } from '../../db/entities/Identity'
+import { VerifiableCredential } from '../../db/entities/VerifiableCredential'
 
 export async function requestVcRoute(req: Request, res: Response): Promise<void> {
-  const { type } = req.body;
+  const { type, subjectData, issuerAlias } = req.body
 
-  if (!type) {
-    res.status(400).json({ error: 'Missing VC type in request body (e.g., "medicalWorker")' });
-    return;
+  if (!type || !subjectData || !issuerAlias) {
+    res.status(400).json({ error: 'Missing type, subjectData, or issuerAlias' })
+    return
   }
 
   try {
-    // Get holder DID
-    const holder = await agent.didManagerGetByAlias({ alias: 'default' });
-    const holderDid = holder.did;
+    const identityRepo = dbConnection.getRepository(Identity)
 
-    // Request VC from issuer
+    const holder = await identityRepo.findOneBy({ role: 'holder' })
+    if (!holder) {
+      res.status(404).json({ error: 'Holder DID not found' })
+      return
+    }
+
+    // Call the issuer to issue the VC
     const issuerResponse = await axios.post('http://localhost:3002/issue-vc', {
       type,
-      subjectDid: holderDid,
-      subjectData: {
-        name: 'Alice Test',
-        role: 'medical assistant',
-        licenseId: 'MED1234567',
-      }
-    });
+      subjectData,
+      issuerAlias,
+    })
 
-    const vc = issuerResponse.data?.verifiableCredential;
+    const vcJwt = issuerResponse.data.verifiableCredential
 
-    if (!vc) {
-      res.status(500).json({ error: 'No verifiableCredential returned from issuer' });
-      return;
-    }
+    // Extract issuer DID from JWT for storage
+    const { payload } = JSON.parse(
+      Buffer.from(vcJwt.split('.')[1], 'base64url').toString()
+    )
 
-    // Step 2: Ensure the VC is issued to this holder
-    const vcSubjectId = vc.credentialSubject?.id;
+    const vcRepo = dbConnection.getRepository(VerifiableCredential)
+    const record = vcRepo.create({
+      type,
+      issuer: payload.iss,
+      subject: holder.did,
+      jwt: vcJwt,
+    })
 
-    if (!vcSubjectId || vcSubjectId !== holderDid) {
-      res.status(400).json({
-        error: 'Credential subject ID does not match the holder DID',
-        expected: holderDid,
-        received: vcSubjectId || 'undefined',
-      });
-      return;
-    }
+    await vcRepo.save(record)
 
-    // Step 3: Store the verified VC
-    await agent.dataStoreSaveVerifiableCredential({ verifiableCredential: vc });
-
-    res.status(200).json({ message: '✅ VC successfully requested, verified, and stored', hash: vc.hash });
-  } catch (e) {
-    console.error('❌ Error requesting VC:', e);
-    res.status(500).json({ error: (e as Error).message || 'Unknown error' });
+    res.status(201).json({ verifiableCredential: vcJwt })
+  } catch (err) {
+    console.error('Error requesting VC:', err)
+    res.status(500).json({ error: 'Failed to request VC from issuer' })
   }
 }

@@ -1,42 +1,37 @@
-import { Request, Response } from 'express';
-import { agent } from '../../agent';
+import { Request, Response } from 'express'
+import { dbConnection } from '../../db'
+import { VerifiableCredential } from '../../db/entities/VerifiableCredential'
+import { In } from 'typeorm'
 
 export async function deleteVcRoute(req: Request, res: Response): Promise<void> {
-    
-    const {hashes} = req.body
+  const { ids } = req.body
 
-    if(!Array.isArray(hashes) || hashes.length === 0){
-        res.status(400).json({error: 'Please provide an array of VC hashes'});
-        return;
+  if (!Array.isArray(ids) || ids.length === 0) {
+    res.status(400).json({ error: 'Please provide an array of VC ids' })
+    return
+  }
+
+  try {
+    const vcRepo = dbConnection.getRepository(VerifiableCredential)
+    const vcs = await vcRepo.findBy({id: In(ids)})
+
+    if (vcs.length === 0) {
+      res.status(404).json({ error: 'No matching VCs found for the provided ids' })
+      return
     }
 
-    try {
-        const allCredentials = await agent.dataStoreORMGetVerifiableCredentials();
+    await vcRepo.remove(vcs)
 
-        //Check if hashes match
-        const matchedHashes: string[] = [];
+    const deletedIds = vcs.map(vc => vc.id)
+    const ignoredIds = ids.filter(id => !deletedIds.includes(id))
 
-        for (const vc of allCredentials) {
-            if (hashes.includes(vc.hash)) {
-                matchedHashes.push(vc.hash);
-            }
-        }
-
-        if  (matchedHashes.length === 0){
-            res.status(404).json({error: 'No matching VCs found for the provided hashes'});
-            return;
-        }
-
-        for (const hash of matchedHashes) {
-            await agent.dataStoreDeleteVerifiableCredential({ hash: hash });
-        }
-
-        res.status(200).json({
-            message: 'VC deleted successfully',
-            matchedHashes,
-            ignoredHashes: hashes.filter(h => !matchedHashes.includes(h)),
-        });
-    } catch (e) {
-        res.status(500).json({error: (e as Error).message});
-    }
+    res.status(200).json({
+      message: 'VCs deleted successfully',
+      deletedIds,
+      ignoredIds,
+    })
+  } catch (err) {
+    console.error('Error deleting VCs:', err)
+    res.status(500).json({ error: 'Failed to delete VCs' })
+  }
 }

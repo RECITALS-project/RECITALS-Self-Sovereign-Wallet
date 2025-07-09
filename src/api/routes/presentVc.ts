@@ -1,61 +1,37 @@
-import { Request, Response } from 'express';
-import { agent } from '../../agent';
-import axios from 'axios';
+import { Request, Response } from 'express'
+import { agent } from '../../agent'
+import { dbConnection } from '../../db'
+import { VerifiableCredential } from '../../db/entities/VerifiableCredential'
+import { Identity } from '../../db/entities/Identity'
 
 export async function presentVcRoute(req: Request, res: Response): Promise<void> {
+  try {
+    const { nonce, domain } = req.body
 
-    //Get VCs from the hashes on the body
-    const {hashes} = req.body;
+    const identityRepo = dbConnection.getRepository(Identity)
+    const holder = await identityRepo.findOneBy({ role: 'holder' })
 
-    if(!Array.isArray(hashes) || hashes.length === 0) {
-        res.status(400).json({error: 'Please provide an array of VC hashes'});
-        return;
+    if (!holder) {
+      res.status(500).json({ error: 'Holder DID not found' })
+      return
     }
 
-    try {
+    const vcRepo = dbConnection.getRepository(VerifiableCredential)
+    const vcs = await vcRepo.find()
 
-        // Get the holder DID
-        const holder = await agent.didManagerGetByAlias({ alias: 'default' });
-        const allCredentials = await agent.dataStoreORMGetVerifiableCredentials();
+    const vp = await agent.createVerifiablePresentation({
+      presentation: {
+        holder: holder.did,
+        verifiableCredential: vcs.map(vc => vc.jwt),
+      },
+      proofFormat: 'jwt',
+      challenge: nonce,
+      domain: domain,
+    })
 
-        const matchedVCs: any[] = [];
-        const matchedHashes: string[] = [];
-
-        for (const vc of allCredentials) {
-            if (hashes.includes(vc.hash)) {
-                matchedVCs.push(vc.verifiableCredential);
-                matchedHashes.push(vc.hash);
-            }
-        }
-
-        if (matchedVCs.length === 0) {
-            res.status(404).json({ error: 'No matching VCs found for the provided hashes' });
-            return;
-        }
-
-        // Create a Verifiable Presentation
-        const presentation = await agent.createVerifiablePresentation({
-            presentation: {
-                holder: holder.did,
-                verifiableCredential: matchedVCs,
-            },
-            proofFormat: 'jwt',
-        });
-
-        //Send the VP to the verifier
-        const response = await axios.post('http://localhost:3001/verify-vp', {
-            verifiablePresentation: presentation,
-        });
-
-        //Return Success
-        res.status(200).json({
-            message: 'VC presented successfully',
-            matchedHashes,
-            ignoredHashes: hashes.filter(h => !matchedHashes.includes(h)),
-            verifierResponse: response.data,
-        });
-
-    } catch (e) {
-        res.status(500).json({error: (e as Error).message});
-    }
+    res.status(200).json({ verifiablePresentation: vp })
+  } catch (err) {
+    console.error('Error creating presentation:', err)
+    res.status(500).json({ error: 'Failed to generate VP' })
+  }
 }

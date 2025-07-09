@@ -1,49 +1,72 @@
-// src/issuer/routes/issueVc.ts
-import { Request, Response } from 'express';
-import { agent } from '../../agent';
-import fs from 'fs';
-import path from 'path';
+import { Request, Response } from 'express'
+import fs from 'fs'
+import path from 'path'
+import { agent } from '../../agent'
+import { dbConnection } from '../../db'
+import { Identity } from '../../db/entities/Identity'
+import { Key } from '../../db/entities/Key'
+import { SignJWT } from 'jose'
+import { v4 as uuidv4 } from 'uuid'
 
 export async function issueVcRoute(req: Request, res: Response): Promise<void> {
-  const { subjectDid, type, subjectData } = req.body;
+  const { type, subjectData, issuerAlias } = req.body
 
-  if (!subjectDid || !type || !subjectData) {
-    res.status(400).json({ error: 'Missing did, type, or subjectData in body' });
-    return;
+  if (!type || !subjectData || !issuerAlias) {
+    res.status(400).json({ error: 'Missing type, subjectData, or issuerAlias' })
+    return
   }
 
   try {
-    // Load the VC template from file
-    const templatePath = path.join(__dirname, '../credentials', `${type}.json`);
-    if (!fs.existsSync(templatePath)) {
-      res.status(404).json({ error: `Credential template "${type}" not found` });
-      return;
+    const identityRepo = dbConnection.getRepository(Identity)
+    const keyRepo = dbConnection.getRepository(Key)
+
+    const issuer = await identityRepo.findOneBy({ alias: issuerAlias, role: 'issuer' })
+    if (!issuer) {
+      res.status(404).json({ error: `Issuer alias '${issuerAlias}' not found` })
+      return
     }
 
-    const templateContent = fs.readFileSync(templatePath, 'utf-8');
-    const template = JSON.parse(templateContent);
+    const key = await keyRepo.findOneBy({ did: issuer.did })
+    if (!key) {
+      res.status(500).json({ error: 'Issuer private key not found' })
+      return
+    }
 
-    const issuer = await agent.didManagerGetByAlias({ alias: 'default' });
+    const privateJwk = JSON.parse(key.private_jwk)
 
-    // Populate the VC with request data
-    const credential = {
-      ...template,
-      issuer: { id: issuer.did },
-      issuanceDate: new Date().toISOString(),
-      credentialSubject: {
-        id: subjectDid,
-        ...subjectData,
+    // Load VC template (mandatory)
+    const templatePath = path.join(__dirname, '../credentials', `${type}.json`)
+    if (!fs.existsSync(templatePath)) {
+      res.status(404).json({ error: `VC template "${type}" not found` })
+      return
+    }
+
+    const templateContent = fs.readFileSync(templatePath, 'utf-8')
+    const baseVc = JSON.parse(templateContent)
+
+    // Compose signed JWT
+    const jwt = await new SignJWT({
+      sub: subjectData.id,
+      nbf: Math.floor(Date.now() / 1000),
+      vc: {
+        ...baseVc,
+        credentialSubject: subjectData,
       },
-    };
+    })
+      .setProtectedHeader({
+        alg: 'ES256',
+        typ: 'JWT',
+        kid: `${issuer.did}#key-1`,
+      })
+      .setIssuer(issuer.did)
+      .setIssuedAt()
+      .setExpirationTime('1y')
+      .setJti(uuidv4())
+      .sign(await agent.keyManagerImport({ kms: 'local', ...privateJwk }))
 
-
-    const signedVc = await agent.createVerifiableCredential({
-      credential,
-      proofFormat: 'jwt',
-    });
-
-    res.status(201).json({ verifiableCredential: signedVc });
-  } catch (e) {
-    res.status(500).json({ error: (e as Error).message });
+    res.status(201).json({ verifiableCredential: jwt })
+  } catch (err) {
+    console.error('Error issuing VC:', err)
+    res.status(500).json({ error: 'Failed to issue Verifiable Credential' })
   }
 }
