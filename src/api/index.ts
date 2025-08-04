@@ -1,8 +1,9 @@
 import express from 'express';
+import { dbConnection } from '../db';
 import {requestVcRoute} from "./routes/requestVc"
 import { listVcsRoute } from './routes/listVcs';
 import { createDid } from './routes/createDid';
-import { presentVcRoute } from './routes/presentVc';
+import { presentVcRoute } from './routes/presentVp';
 import { deleteVcRoute } from './routes/deleteVc';
 import {registerDid} from './routes/didRegistry'
 import {getDid} from './routes/didRegistry'
@@ -20,6 +21,13 @@ app.delete('/delete-vc', deleteVcRoute)
 app.post('/register-did', registerDid);
 app.get('/did/:did', getDid);
 
-app.listen(PORT, () => {
-  console.log(`✅ Wallet API listening at http://localhost:${PORT}`);
-});
+dbConnection.initialize()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`✅ Wallet API listening at http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('❌ Failed to initialize DB connection', err);
+    process.exit(1);
+  });

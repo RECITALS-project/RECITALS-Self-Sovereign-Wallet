@@ -7,7 +7,7 @@ import { CredentialPlugin } from '@veramo/credential-w3c'
 import { Resolver } from 'did-resolver'
 import { getRecitalsDidResolver } from '../resolver/recitalsResolver'
 import { KeyStore, DIDStore, PrivateKeyStore, DataStore, DataStoreORM } from '@veramo/data-store'
-import { dbConnection } from '../db'
+import { dbConnection } from '../db/index'
 import 'dotenv/config'
 
 const kmsSecretKey = process.env.KMS_SECRET_KEY || 'default_secret'

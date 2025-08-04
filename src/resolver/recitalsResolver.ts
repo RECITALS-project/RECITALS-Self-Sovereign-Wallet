@@ -4,7 +4,7 @@ import { DIDResolutionResult } from 'did-resolver'
 
 export function getRecitalsDidResolver(): Record<string, (did: string) => Promise<DIDResolutionResult>> {
   return {
-    'did:recitals': async (did: string): Promise<DIDResolutionResult> => {
+    'recitals': async (did: string): Promise<DIDResolutionResult> => {
       try {
         const response = await axios.get(`http://localhost:3000/did/${did}`)
         const { publicKeyJwk } = response.data

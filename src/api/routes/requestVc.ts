@@ -21,6 +21,8 @@ export async function requestVcRoute(req: Request, res: Response): Promise<void>
       return
     }
 
+    subjectData.id = holder.did;
+
     // Call the issuer to issue the VC
     const issuerResponse = await axios.post('http://localhost:3002/issue-vc', {
       type,
@@ -31,9 +33,9 @@ export async function requestVcRoute(req: Request, res: Response): Promise<void>
     const vcJwt = issuerResponse.data.verifiableCredential
 
     // Extract issuer DID from JWT for storage
-    const { payload } = JSON.parse(
+    const payload = JSON.parse(
       Buffer.from(vcJwt.split('.')[1], 'base64url').toString()
-    )
+    );
 
     const vcRepo = dbConnection.getRepository(VerifiableCredential)
     const record = vcRepo.create({

@@ -1,5 +1,6 @@
 // src/issuer/index.ts
 import express from 'express';
+import { dbConnection } from '../db';
 import { issueVcRoute } from './routes/issueVc';
 import { createDid } from './routes/createDid';
 
@@ -10,6 +11,13 @@ app.use(express.json());
 app.post('/issue-vc', issueVcRoute);
 app.post('/create-did', createDid);
 
-app.listen(PORT, () => {
-  console.log(`✅ Issuer API running at http://localhost:${PORT}`);
-});
+dbConnection.initialize()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`✅ Wallet API listening at http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('❌ Failed to initialize DB connection', err);
+    process.exit(1);
+  });

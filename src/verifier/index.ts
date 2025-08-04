@@ -1,5 +1,6 @@
 // src/verifier/index.ts
 import express from 'express';
+import { dbConnection } from '../db';
 import { createDid } from './routes/createDid';
 import {requestPresentationRoute} from './routes/requestVp'
 import { verifyPresentationRoute } from './routes/verifyVp';
@@ -15,6 +16,13 @@ app.post('/verify-vp', verifyPresentationRoute);
 
 
 //Start the verifier server
-app.listen(PORT, () => {
-    console.log(`Verifier API listening at http://localhost:${PORT}`);
-})
+dbConnection.initialize()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`✅ Wallet API listening at http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('❌ Failed to initialize DB connection', err);
+    process.exit(1);
+  });

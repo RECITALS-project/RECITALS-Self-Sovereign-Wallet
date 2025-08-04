@@ -2,18 +2,21 @@ import { Request, Response } from 'express'
 import { agent } from '../../agent'
 
 export async function verifyPresentationRoute(req: Request, res: Response): Promise<void> {
-  const { verifiablePresentation } = req.body
+  const { verifiablePresentation, nonce, domain } = req.body;
 
-  if (!verifiablePresentation) {
-    res.status(400).json({ error: 'Missing verifiablePresentation in request body' })
-    return
+  if (!verifiablePresentation || !nonce || !domain) {
+    res.status(400).json({ error: 'Missing verifiablePresentation, nonce, or domain in request body' });
+    return;
   }
 
   try {
     const result = await agent.verifyPresentation({
       presentation: verifiablePresentation,
-      proofFormat: 'jwt',
+      challenge: nonce,    
+      domain: domain,       
+      proofFormat: 'jwt'   
     })
+
 
     if (result.verified) {
       res.status(200).json({

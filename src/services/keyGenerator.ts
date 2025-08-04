@@ -1,10 +1,10 @@
-import { generateKeyPair } from 'jose'
+import { generateKeyPair, exportJWK } from 'jose'
 
 export async function generateKeyPairJwk() {
-  const { publicKey, privateKey } = await generateKeyPair('ES256')
+  const { publicKey, privateKey } = await generateKeyPair('ES256', {extractable: true})
 
-  const publicJwk = await (publicKey as any).export({ format: 'jwk' })
-  const privateJwk = await (privateKey as any).export({ format: 'jwk' })
+  const publicJwk = await exportJWK(publicKey)
+  const privateJwk = await exportJWK(privateKey)
 
-  return { publicJwk, privateJwk }
+  return { publicJwk, privateJwk }
 }

@@ -16,6 +16,12 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
     return
   }
 
+  // Defensive: enforce subjectData.id is present
+  if (!subjectData.id) {
+    res.status(400).json({ error: 'subjectData must include "id" (holder DID)' });
+    return;
+  }
+
   try {
     const identityRepo = dbConnection.getRepository(Identity)
     const keyRepo = dbConnection.getRepository(Key)
@@ -31,7 +37,7 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
       res.status(500).json({ error: 'Issuer private key not found' })
       return
     }
-
+    
     const privateJwk = JSON.parse(key.private_jwk)
 
     // Load VC template (mandatory)
@@ -62,7 +68,7 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
       .setIssuedAt()
       .setExpirationTime('1y')
       .setJti(uuidv4())
-      .sign(await agent.keyManagerImport({ kms: 'local', ...privateJwk }))
+      .sign(privateJwk)
 
     res.status(201).json({ verifiableCredential: jwt })
   } catch (err) {
