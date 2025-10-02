@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from 'uuid'
 import axios from 'axios'
 import { generateKeyPairJwk } from '../../services/keyGenerator'
 import { dbConnection } from '../../db'
-import { Identity } from '../../db/entities/Identity'
+import { Identity } from '../../db/entities/Participant'
 import { Key } from '../../db/entities/Key'
 
 export async function createDid(req: Request, res: Response): Promise<void> {

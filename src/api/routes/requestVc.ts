@@ -1,7 +1,7 @@
 import { Request, Response } from 'express'
 import axios from 'axios'
 import { dbConnection } from '../../db'
-import { Identity } from '../../db/entities/Identity'
+import { Identity } from '../../db/entities/Participant'
 import { VerifiableCredential } from '../../db/entities/VerifiableCredential'
 
 export async function requestVcRoute(req: Request, res: Response): Promise<void> {

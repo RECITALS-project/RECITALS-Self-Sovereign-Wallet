@@ -1,8 +1,9 @@
 import 'reflect-metadata'
 import { DataSource } from 'typeorm'
-import { Entities, migrations as veramoMigrations } from '@veramo/data-store'
-import { Identity } from './entities/Identity';
-import { DidRegistry } from './entities/DidRegistry';
+import { migrations as veramoMigrations } from '@veramo/data-store'
+import { Participant } from './entities/Participant';
+import { Did } from './entities/Did';
+import { DidDocument } from './entities/DidDocument';
 import { Key } from './entities/Key';
 import { VerifiableCredential } from './entities/VerifiableCredential';
 
@@ -10,12 +11,6 @@ export const dbConnection = new DataSource({
   type: 'sqlite',
   database: './veramo.sqlite',
   synchronize: false,
-  migrations:[...veramoMigrations, './src/migrations/*.ts'],
-  entities: [
-    ...Entities,
-    DidRegistry,
-    Identity,
-    Key,
-    VerifiableCredential,
-  ],
+  entities: [__dirname + "/entities/*.{ts,js}"],
+  migrations: [__dirname + '/../migrations/*.{ts,js}'],
 })

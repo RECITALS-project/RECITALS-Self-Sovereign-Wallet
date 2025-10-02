@@ -1,6 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm'
 
-@Entity('keys')
+@Entity('key')
 export class Key {
   @PrimaryGeneratedColumn('uuid')
   id!: string

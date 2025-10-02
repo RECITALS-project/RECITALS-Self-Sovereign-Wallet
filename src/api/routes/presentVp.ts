@@ -2,7 +2,7 @@ import { Request, Response } from 'express'
 import { SignJWT } from 'jose'
 import { dbConnection } from '../../db'
 import { VerifiableCredential } from '../../db/entities/VerifiableCredential'
-import { Identity } from '../../db/entities/Identity'
+import { Identity } from '../../db/entities/Participant'
 
 export async function presentVcRoute(req: Request, res: Response): Promise<void> {
   try {
