@@ -4,8 +4,8 @@ import { Did } from './Did';
 // Can refer to a DID subject and/or a DID controller
 @Entity('participant')
 export class Participant {
-  @PrimaryGeneratedColumn('uuid')
-  id!: string
+  @PrimaryGeneratedColumn()
+  id!: number
 
   @Column('varchar')
   title!: string;

@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start:api": "ts-node src/api/index.ts",
+    "start:shared": "ts-node src/shared/index.ts",
+    "start:holder": "ts-node src/holder/index.ts",
     "start:issuer": "ts-node src/issuer/index.ts",
     "start:verifier": "ts-node src/verifier/index.ts"
   },
