@@ -8,13 +8,7 @@ export class Did {
   id!: number
 
   @Column('varchar')
-  did!: string
-
-  // @ManyToOne(() => DidDocument, didDocument => didDocument.dids, {
-  //   onDelete: 'CASCADE'
-  // })
-  // @JoinColumn({name: 'did_document_id'})
-  // didDocument!: DidDocument
+  value!: string
 
   @OneToMany(() => DidDidDocument, did => did.did)
   dids!: DidDidDocument[]
