@@ -13,7 +13,7 @@ export class Participant {
   @Column()
   role!: 'issuer' | 'holder' | 'verifier'
 
-  @OneToMany(() => Did, did => did.participant)
+  @OneToMany(() => Did, did => did.participant_id)
   dids!: Did[]
 
   @CreateDateColumn()

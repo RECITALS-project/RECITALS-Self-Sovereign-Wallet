@@ -13,11 +13,11 @@ export class Did {
   @OneToMany(() => DidDidDocument, did => did.did)
   dids!: DidDidDocument[]
 
-  @ManyToOne(() => Participant, participant => participant.id, {
+  @ManyToOne(() => Participant, (participant) => participant.dids, {
     onDelete: 'CASCADE'
   })
   @JoinColumn({name: 'participant_id'})
-  participant!: Participant
+  participant_id!: Participant
 
   @CreateDateColumn()
   created_at!: Date;
