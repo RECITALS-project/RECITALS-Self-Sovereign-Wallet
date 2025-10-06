@@ -1,15 +1,17 @@
 // src/issuer/index.ts
 import express from 'express';
 import { dbConnection } from '../db';
-import { issueVcRoute } from './routes/issueVc';
-import { createDid } from './routes/createDid';
+import { createDid, getDid, getAllDids, updateDid, deleteDid } from '../shared/routes/didRoutes'
 
 const app = express();
 const PORT = process.env.PORT || 3002;
 app.use(express.json());
 
-app.post('/issue-vc', issueVcRoute);
-app.post('/create-did', createDid);
+app.post('/dids', createDid)
+app.get('/dids/:id', getDid)
+app.get('/dids', getAllDids)
+app.patch('/dids/:id', updateDid)
+app.delete('/dids/:id', deleteDid)
 
 dbConnection.initialize()
   .then(() => {

@@ -3,6 +3,7 @@ import express from 'express'
 import { dbConnection } from '../db'
 import { createParticipant, getParticipant, getAllParticipants,
         updateParticipant, deleteParticipant } from './routes/participantRoutes'
+import { createDid, getDid, getAllDids, updateDid, deleteDid } from './routes/didRoutes'
 
 const app = express()
 const PORT = 3000
@@ -13,6 +14,12 @@ app.get('/participants/:id', getParticipant)
 app.get('/participants', getAllParticipants)
 app.patch('/participants/:id', updateParticipant)
 app.delete('/participants/:id', deleteParticipant)
+
+app.post('/dids', createDid)
+app.get('/dids/:id', getDid)
+app.get('/dids', getAllDids)
+app.patch('/dids/:id', updateDid)
+app.delete('/dids/:id', deleteDid)
 
 //Start the verifier server
 dbConnection.initialize()
