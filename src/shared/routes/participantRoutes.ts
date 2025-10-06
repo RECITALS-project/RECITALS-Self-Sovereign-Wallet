@@ -106,20 +106,20 @@ export async function deleteParticipant(req: Request<{ id: number }>, res: Respo
       return
     }
 
-    const productToRemove = await participantRepo.findOneBy({ id: req.params.id });
+    const participant = await participantRepo.findOneBy({ id: req.params.id });
 
-    if (!productToRemove) {
+    if (!participant) {
       res.status(404).json({ error: `Participant with ID ${req.params.id} not found.` })
       return
     }
 
-    await participantRepo.remove(productToRemove);
+    await participantRepo.remove(participant);
 
     res.status(204).json()
     return
   } catch (error) {
-    console.error('Error deleting product:', error);
-    res.status(500).json({ error: 'Failed to delete product.' })
+    console.error('Error deleting participant:', error);
+    res.status(500).json({ error: 'Failed to delete participant.' })
     return
   }
 }
