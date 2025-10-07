@@ -7,7 +7,7 @@ export class Participant {
   @PrimaryGeneratedColumn()
   id!: number
 
-  @Column('varchar')
+  @Column('varchar', { unique: true })
   title!: string;
 
   @Column()
