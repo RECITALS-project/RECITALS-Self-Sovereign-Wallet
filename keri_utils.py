@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import sys
 import json
+import uuid
 from keri.app import habbing
 
 # Persistent KERI habitat name (acts like a wallet)
@@ -11,23 +12,13 @@ HAB_NAME = "did"
 
 def generate_keri_did():
     """
-    Create or load a persistent KERI DID.
+    Generate a new unique persistent KERI DID.
     """
+    alias = f"did_{uuid.uuid4().hex[:8]}"
+
     with habbing.openHby(name=HBY_NAME, temp=False) as hby:
-        # Try to load existing habitat from disk
-        try:
-            hab = hby.habByName(HAB_NAME)
-        except Exception:
-            hab = None
-
-        if not hab:
-            # Create new habitat (identifier)
-            hab = hby.makeHab(name=HAB_NAME)
-            status = "created"
-        else:
-            status = "exists"
-
-        print(json.dumps({"did": f"did:keri:{hab.pre}", "status": status}))
+        hab = hby.makeHab(name=alias)
+        print(json.dumps({"did": f"did:keri:{hab.pre}", "alias": alias, "status": "created"}))
 
 
 def deactivate_keri_did(did: str):
