@@ -8,13 +8,20 @@ import path from 'path';
 const scriptPath = path.resolve(__dirname, '../../../keri_utils.py');
 const venvPath = path.resolve(__dirname, '../../../venv/bin/python');
 
-export async function createDid(req: Request, res: Response): Promise<void> {
+export async function createDid(req: Request<{ participantTitle: string }>, res: Response): Promise<void> {
   try{
     const participantRepo = dbConnection.getRepository(Participant)
-    const testParticipant = new Participant()
-    testParticipant.title = 'Portuguese Ministry of Defense'
-    testParticipant.role = 'verifier'
-    await participantRepo.save(testParticipant)
+    // const testParticipant = new Participant()
+    // testParticipant.title = 'Portuguese Ministry of Defense'
+    // testParticipant.role = 'verifier'
+    // await participantRepo.save(testParticipant)
+    console.log('Creating DID for participant title:', req.body.participantTitle)
+    const participant = await participantRepo.findOneBy({ title: req.body.participantTitle })
+    if (!participant) {
+      res.status(404).json({ error: `Participant with title ${req.body.participantTitle} not found.` })
+      return
+    }
+
 
     const didValue = await new Promise<string>((resolve, reject) => {
       const python = spawn(venvPath, [`${scriptPath}`, 'generate']);
@@ -43,9 +50,19 @@ export async function createDid(req: Request, res: Response): Promise<void> {
     });
 
     const didRepo = dbConnection.getRepository(Did)
+    console.log('Found participant:', participant);
+    const existingDid = await didRepo.findOne({
+      where: { participant_id: { id: participant.id } },
+    });
+    console.log('Existing DID for participant:', existingDid);
+    if ((existingDid) && (existingDid.status === 'active')) {
+      res.status(400).json({ error: `Participant with title ${req.body.participantTitle} already has a DID.` })
+      return
+    }
+
     const did = new Did()
     did.value = didValue
-    did.participant_id = testParticipant
+    did.participant_id = participant;
     did.status = 'active';
 
     await didRepo.save(did)
