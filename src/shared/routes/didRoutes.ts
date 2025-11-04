@@ -2,7 +2,11 @@ import { Did } from "../../db/entities/Did"
 import { dbConnection } from "../../db"
 import { Request, Response } from "express"
 import { Participant } from "../../db/entities/Participant"
-const method = require("@or13/did-jwk") // Not secure, not the final one
+import { spawn } from 'child_process';
+import path from 'path';
+
+const scriptPath = path.resolve(__dirname, '../../../keri_utils.py');
+const venvPath = path.resolve(__dirname, '../../../venv/bin/python');
 
 export async function createDid(req: Request, res: Response): Promise<void> {
   try{
@@ -12,16 +16,37 @@ export async function createDid(req: Request, res: Response): Promise<void> {
     testParticipant.role = 'verifier'
     await participantRepo.save(testParticipant)
 
+    const didValue = await new Promise<string>((resolve, reject) => {
+      const python = spawn(venvPath, [`${scriptPath}`, 'generate']);
+
+      let output = '';
+      python.stdout.on('data', (data) => {
+        output += data.toString();
+      });
+
+      python.stderr.on('data', (data) => {
+        console.error('Python error:', data.toString());
+      });
+
+      python.on('close', (code) => {
+        if (code === 0) {
+          try {
+            const result = JSON.parse(output);
+            resolve(result.did);
+          } catch (err) {
+            reject(new Error('Invalid JSON from KERIpy'));
+          }
+        } else {
+          reject(new Error('KERIpy process failed'));
+        }
+      });
+    });
+
     const didRepo = dbConnection.getRepository(Did)
     const did = new Did()
-
-    const alg = 'EdDSA';
-    const jwt = await method.generateKeyPair(alg)
-    
-    const did_text = method.toDid(jwt)
-
-    did.value = did_text
+    did.value = didValue
     did.participant_id = testParticipant
+    did.status = 'active';
 
     await didRepo.save(did)
 
