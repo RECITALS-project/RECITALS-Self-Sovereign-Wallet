@@ -26,7 +26,36 @@ curl -X GET http://localhost:3000/participants/1 -H "Content-Type: application/j
 curl -X PATCH http://localhost:3000/participants/1 -H "Content-Type: application/json" -d '{"title": "Portuguese Ministry of Justice"}'
 ```
 
-**DELTE /participants/:id**
+**DELETE /participants/:id**
 ```
 curl -X DELETE http://localhost:3000/participants/1 -H "Content-Type: application/json"
+```
+
+**POST /dids**
+
+Request body:
+```
+curl -X POST http://localhost:3000/dids -H "Content-Type: application/json" -d '{"participantTitle": "Greek Ministry of Justice"}'
+```
+
+**GET /dids**
+```
+curl -X GET http://localhost:3000/dids -H "Content-Type: application/json"
+```
+
+**GET /dids/:id**
+```
+curl -X GET http://localhost:3000/dids/1 -H "Content-Type: application/json"
+```
+
+**PATCH /dids/:id**
+```
+curl -X PATCH http://localhost:3000/dids/1 -H "Content-Type: application/json" -d '{"status": "deactivate"}'
+```
+
+**DELETE /dids/:id**
+
+The DID is not removed from the database but its status is set to deactivated.
+```
+curl -X DELETE http://localhost:3000/dids/1 -H "Content-Type: application/json"
 ```
