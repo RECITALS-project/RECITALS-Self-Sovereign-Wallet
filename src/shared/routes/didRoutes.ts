@@ -106,7 +106,7 @@ export async function updateDid(req: Request, res: Response): Promise<void> {
     const participantRepo = dbConnection.getRepository(Participant);
 
     const { id } = req.params;
-    const { value, participant_id } = req.body;
+    const { value, participant_id, status } = req.body;
     
     const did = await didRepo.findOne({
       where: { id: Number(id) },
@@ -120,6 +120,10 @@ export async function updateDid(req: Request, res: Response): Promise<void> {
 
     if (value) {  
       did.value = value;
+    }
+
+    if (status) {
+      did.status = status;
     }
 
     if (participant_id) {
