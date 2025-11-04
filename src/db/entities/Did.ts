@@ -10,6 +10,9 @@ export class Did {
   @Column('varchar')
   value!: string
 
+  @Column()
+  status!: 'active' | 'deactivated'
+
   @OneToMany(() => DidDidDocument, did => did.did)
   dids!: DidDidDocument[]
 
