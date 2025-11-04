@@ -159,14 +159,40 @@ export async function deleteDid(req: Request<{ id: number }>, res: Response<{ me
       return
     }
 
-    await didRepo.remove(did);
+    const didValue = await new Promise<string>((resolve, reject) => {
+      const python = spawn(venvPath, [`${scriptPath}`, 'deactivate', did.value]);
+
+      let output = '';
+      python.stdout.on('data', (data) => {
+        output += data.toString();
+      });
+
+      python.stderr.on('data', (data) => {
+        console.error('Python error:', data.toString());
+      });
+
+      python.on('close', (code) => {
+        if (code === 0) {
+          try {
+            const result = JSON.parse(output);
+            resolve(result.did);
+          } catch (err) {
+            reject(new Error('Invalid JSON from KERIpy'));
+          }
+        } else {
+          reject(new Error('KERIpy process failed'));
+        }
+      });
+    });
+
+    // await didRepo.remove(did);
+    did.status = 'deactivated';
+    await didRepo.save(did);
 
     res.status(204).json()
-    return
   } catch (error) {
     console.error('Error deleting DID:', error);
     res.status(500).json({ error: 'Failed to delete DID.' })
-    return
   }
 }
 
