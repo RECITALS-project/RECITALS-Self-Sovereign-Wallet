@@ -5,16 +5,12 @@ import { Participant } from "../../db/entities/Participant"
 import { spawn } from 'child_process';
 import path from 'path';
 
-const scriptPath = path.resolve(__dirname, '../../../keri_utils.py');
+const scriptPath = path.resolve(__dirname, '../../../keri/create_keri_did.py');
 const venvPath = path.resolve(__dirname, '../../../venv/bin/python');
 
 export async function createDid(req: Request<{ participantTitle: string }>, res: Response): Promise<void> {
   try{
     const participantRepo = dbConnection.getRepository(Participant)
-    // const testParticipant = new Participant()
-    // testParticipant.title = 'Portuguese Ministry of Defense'
-    // testParticipant.role = 'verifier'
-    // await participantRepo.save(testParticipant)
     console.log('Creating DID for participant title:', req.body.participantTitle)
     const participant = await participantRepo.findOneBy({ title: req.body.participantTitle })
     if (!participant) {
@@ -22,9 +18,19 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
       return
     }
 
+    const didRepo = dbConnection.getRepository(Did)
+    console.log('Found participant:', participant);
+    const existingDid = await didRepo.findOne({
+      where: { participant_id: { id: participant.id } },
+    });
+    console.log('Existing DID for participant:', existingDid);
+    if ((existingDid) && (existingDid.status === 'active')) {
+      res.status(400).json({ error: `Participant with title ${req.body.participantTitle} already has a DID.` })
+      return
+    }
 
     const didValue = await new Promise<string>((resolve, reject) => {
-      const python = spawn(venvPath, [`${scriptPath}`, 'generate']);
+      const python = spawn(venvPath, [`${scriptPath}`]);
 
       let output = '';
       python.stdout.on('data', (data) => {
@@ -38,27 +44,21 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
       python.on('close', (code) => {
         if (code === 0) {
           try {
-            const result = JSON.parse(output);
-            resolve(result.did);
+            // Extract the DID from stdout
+            const match = output.match(/did:keri:[A-Za-z0-9\-_]+/);
+            if (match) {
+              resolve(match[0]);
+            } else {
+              reject(new Error('Could not find DID in Python output'));
+            }
           } catch (err) {
-            reject(new Error('Invalid JSON from KERIpy'));
+            reject(new Error('Error parsing Python output: ' + err));
           }
         } else {
-          reject(new Error('KERIpy process failed'));
+          reject(new Error(`KERIpy process failed with code ${code}`));
         }
       });
     });
-
-    const didRepo = dbConnection.getRepository(Did)
-    console.log('Found participant:', participant);
-    const existingDid = await didRepo.findOne({
-      where: { participant_id: { id: participant.id } },
-    });
-    console.log('Existing DID for participant:', existingDid);
-    if ((existingDid) && (existingDid.status === 'active')) {
-      res.status(400).json({ error: `Participant with title ${req.body.participantTitle} already has a DID.` })
-      return
-    }
 
     const did = new Did()
     did.value = didValue
@@ -175,34 +175,7 @@ export async function deleteDid(req: Request<{ id: number }>, res: Response<{ me
       res.status(404).json({ error: `DID with ID ${req.params.id} not found.` })
       return
     }
-
-    const didValue = await new Promise<string>((resolve, reject) => {
-      const python = spawn(venvPath, [`${scriptPath}`, 'deactivate', did.value]);
-
-      let output = '';
-      python.stdout.on('data', (data) => {
-        output += data.toString();
-      });
-
-      python.stderr.on('data', (data) => {
-        console.error('Python error:', data.toString());
-      });
-
-      python.on('close', (code) => {
-        if (code === 0) {
-          try {
-            const result = JSON.parse(output);
-            resolve(result.did);
-          } catch (err) {
-            reject(new Error('Invalid JSON from KERIpy'));
-          }
-        } else {
-          reject(new Error('KERIpy process failed'));
-        }
-      });
-    });
-
-    // await didRepo.remove(did);
+    
     did.status = 'deactivated';
     await didRepo.save(did);
 
