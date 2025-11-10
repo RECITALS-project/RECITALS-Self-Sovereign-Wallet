@@ -19,10 +19,11 @@ import sys
 import shutil
 import time
 import re
+import uuid
 
-KS_NAME = "demo_ks"       # keystore name (will be created under KERI base)
-ALIAS = "demo"            # alias for the incepted AID
-BASE_DIR = None           # if you want to put keystore in a specific base path, set it here
+KS_NAME = "ssw_ks"                      # keystore name (will be created under KERI base)
+ALIAS = f"alias_{uuid.uuid4()}"         # alias for the incepted AID
+BASE_DIR = None                         # if you want to put keystore in a specific base path, set it here
 
 
 def run_cmd(cmd, timeout=60):
