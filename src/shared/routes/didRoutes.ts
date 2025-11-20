@@ -3,6 +3,7 @@ import { dbConnection } from "../../db"
 import { Request, Response } from "express"
 import { Participant } from "../../db/entities/Participant"
 import { spawn } from 'child_process';
+import crypto from 'crypto';
 import path from 'path';
 
 const scriptPath = path.resolve(__dirname, '../../../keri/create_keri_did.py');
@@ -29,36 +30,41 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
       return
     }
 
-    const didValue = await new Promise<string>((resolve, reject) => {
-      const python = spawn(venvPath, [`${scriptPath}`]);
+    // const didValue = await new Promise<string>((resolve, reject) => {
+    //   const python = spawn(venvPath, [`${scriptPath}`]);
 
-      let output = '';
-      python.stdout.on('data', (data) => {
-        output += data.toString();
-      });
+    //   let output = '';
+    //   python.stdout.on('data', (data) => {
+    //     output += data.toString();
+    //   });
 
-      python.stderr.on('data', (data) => {
-        console.error('Python error:', data.toString());
-      });
+    //   python.stderr.on('data', (data) => {
+    //     console.error('Python error:', data.toString());
+    //   });
 
-      python.on('close', (code) => {
-        if (code === 0) {
-          try {
-            // Extract the DID from stdout
-            const match = output.match(/did:keri:[A-Za-z0-9\-_]+/);
-            if (match) {
-              resolve(match[0]);
-            } else {
-              reject(new Error('Could not find DID in Python output'));
-            }
-          } catch (err) {
-            reject(new Error('Error parsing Python output: ' + err));
-          }
-        } else {
-          reject(new Error(`KERIpy process failed with code ${code}`));
-        }
-      });
-    });
+    //   python.on('close', (code) => {
+    //     if (code === 0) {
+    //       try {
+    //         // Extract the DID from stdout
+    //         const match = output.match(/did:keri:[A-Za-z0-9\-_]+/);
+    //         if (match) {
+    //           resolve(match[0]);
+    //         } else {
+    //           reject(new Error('Could not find DID in Python output'));
+    //         }
+    //       } catch (err) {
+    //         reject(new Error('Error parsing Python output: ' + err));
+    //       }
+    //     } else {
+    //       reject(new Error(`KERIpy process failed with code ${code}`));
+    //     }
+    //   });
+    // });
+    // SIDEOS script is currently not working, due to environment issues.
+    // For now, we will mock the DID value.
+    const randomValue = crypto.randomBytes(16).toString("hex"); // 32-char hex string
+    const didValue = `did:dummy:${randomValue}`;
+
 
     const did = new Did()
     did.value = didValue
