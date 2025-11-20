@@ -12,6 +12,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }))  // Parse URL-encoded bodies
 
 app.post('/create-did', createDid);
 app.post('/request-vc', requestVcRoute);

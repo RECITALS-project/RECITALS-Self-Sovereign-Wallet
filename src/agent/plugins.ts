@@ -10,7 +10,18 @@ import { KeyStore, DIDStore, PrivateKeyStore, DataStore, DataStoreORM } from '@v
 import { dbConnection } from '../db/index'
 import 'dotenv/config'
 
+// Require KMS secret in production
+if (process.env.NODE_ENV === 'production' && !process.env.KMS_SECRET_KEY) {
+  throw new Error('KMS_SECRET_KEY environment variable is required in production')
+}
+
 const kmsSecretKey = process.env.KMS_SECRET_KEY || 'default_secret'
+
+// Add warning in development
+if (process.env.NODE_ENV !== 'production' && kmsSecretKey === 'default_secret') {
+  console.warn('⚠️  WARNING: Using default KMS secret in development. Set KMS_SECRET_KEY for production!')
+}
+
 const secretBox = new SecretBox(kmsSecretKey)
 
 export const agentPlugins = [
