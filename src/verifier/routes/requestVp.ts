@@ -1,99 +1,97 @@
 import { Request, Response } from 'express'
 import { randomBytes } from 'crypto'
 import fs from 'fs'
-import crypto from 'crypto'  // Add this import for randomUUID
+import crypto from 'crypto'
 import path from 'path'
 import { ChallengeService } from '../services/challengeService'
 
 export async function requestPresentationRoute(req: Request, res: Response): Promise<void> {
   try {
     const { policyName } = req.body
-    
+
     if (!policyName) {
       res.status(400).json({ error: 'policyName is required' })
       return
     }
 
-    // Load policies and trust anchors
-    const policiesPath = path.join(__dirname, '../config/policies.json')
-    const anchorsPath = path.join(__dirname, '../config/trust-anchors.json')
-    const policies = JSON.parse(fs.readFileSync(policiesPath, 'utf8'))
-    const trustAnchors = JSON.parse(fs.readFileSync(anchorsPath, 'utf8'))
-    
-    const policy = policies.policies[policyName]
-    if (!policy) {
-      res.status(404).json({ error: `Policy '${policyName}' not found` })
+    // ✅ LOAD DIF PRESENTATION EXCHANGE DEFINITIONS
+    const presentationDefinitionsPath = path.join(
+      __dirname,
+      '../config/presentation-definitions.json'
+    )
+
+    if (!fs.existsSync(presentationDefinitionsPath)) {
+      res.status(500).json({
+        error: 'Presentation definitions file not found',
+        path: presentationDefinitionsPath
+      })
       return
     }
 
-    // ============================================================
-    // GENERATE CHALLENGE, DOMAIN, AND REQUEST ID
-    // ============================================================
-    const challenge = randomBytes(32).toString('hex')  // Changed from 16 to 32 bytes
-    const domain = 'verifier.recitals.local'
-    const requestId = crypto.randomUUID() 
+    const presentationDefs = JSON.parse(
+      fs.readFileSync(presentationDefinitionsPath, 'utf8')
+    )
 
-    // Expand issuer anchors to actual DIDs
-    const expandedQuery = JSON.parse(JSON.stringify(policy.query)) // deep clone
-    
-    // Check if trust issuer is valid and present in trust-anchors.json
-    // Replace issuerAnchor with actual DID from trust anchors
-    for (const queryItem of expandedQuery) {
-      if (queryItem.credentialQuery) {
-        for (const credQuery of queryItem.credentialQuery) {
-          if (credQuery.trustedIssuer) {
-            for (const trustedIssuer of credQuery.trustedIssuer) {
-              if (trustedIssuer.issuerAnchor) {
-                const anchor = trustAnchors.anchors[trustedIssuer.issuerAnchor]
-                if (!anchor) {
-                  res.status(500).json({ 
-                    error: `Trust anchor '${trustedIssuer.issuerAnchor}' not found` 
-                  })
-                  return
-                }
-                if (anchor.revoked) {
-                  res.status(403).json({ 
-                    error: `Trust anchor '${trustedIssuer.issuerAnchor}' has been revoked` 
-                  })
-                  return
-                }
-                // Replace anchor reference with actual DID
-                trustedIssuer.issuer = anchor.did
-                delete trustedIssuer.issuerAnchor
-              }
-            }
-          }
-        }
-      }
+    // Map policy names to DIF PE definition IDs
+    const policyToPdMap: Record<string, string> = {
+      'medicalLicensure': 'medical-licensure-pd',
+      'ageVerification': 'age-verification-pd'
     }
 
-    // Save challenge using ChallengeService
+    const pdId = policyToPdMap[policyName]
+    if (!pdId) {
+      res.status(404).json({
+        error: `Policy '${policyName}' not found`,
+        availablePolicies: Object.keys(policyToPdMap)
+      })
+      return
+    }
+
+    const presentationDefinition = presentationDefs.presentation_definitions[pdId]
+    if (!presentationDefinition) {
+      res.status(500).json({
+        error: `Presentation definition '${pdId}' not found`
+      })
+      return
+    }
+
+    // Generate challenge for replay attack prevention
+    const challenge = randomBytes(32).toString('hex')
+    const domain = 'verifier.recitals.local'
+    const requestId = crypto.randomUUID()
+
+    // ✅ SAVE CHALLENGE WITH DIF PE DEFINITION
     try {
       await ChallengeService.createChallenge(
         requestId,
         challenge,
         domain,
         policyName,
-        expandedQuery,
-        10  // expiration minutes
+        presentationDefinition,
+        10 // 10 minute expiration
       )
-      console.log('✅ Challenge saved to database:', challenge)
+      console.log('✅ Challenge created with DIF PE format')
     } catch (dbError) {
       console.error('❌ Failed to save challenge:', dbError)
-      res.status(500).json({ error: 'Failed to save challenge to database' })
+      res.status(500).json({ error: 'Failed to create challenge' })
       return
     }
 
-    // Return W3C compliant VP Request format
+    // ✅ RETURN DIF PRESENTATION EXCHANGE V2.0 COMPLIANT RESPONSE
     res.status(200).json({
-      requestId,
-      query: expandedQuery,
+      // W3C VP Request Core
       challenge,
-      domain
+      domain,
+      // DIF Presentation Exchange v2.0
+      presentation_definition: presentationDefinition,
+      // Metadata
+      requestId,
+      version: '2.0.0',
+      format: 'dif-pe-v2'
     })
-    
+
   } catch (err) {
-    console.error('Failed to generate presentation request:', err)
-    res.status(500).json({ error: 'Could not create presentation request' })
+    console.error('❌ Error generating presentation request:', err)
+    res.status(500).json({ error: 'Failed to create presentation request' })
   }
 }

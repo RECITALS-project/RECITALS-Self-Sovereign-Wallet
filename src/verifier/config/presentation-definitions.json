@@ -1,0 +1,100 @@
+{
+  "version": "2.0.0",
+  "presentation_definitions": {
+    "medical-licensure-pd": {
+      "id": "medical-licensure-pd",
+      "name": "Medical Licensure Verification",
+      "purpose": "Verify that the holder possesses a valid medical license issued by the Ministry of Health",
+      "format": {
+        "jwt_vc": {
+          "alg": ["ES256"]
+        },
+        "jwt_vp": {
+          "alg": ["ES256"]
+        }
+      },
+      "input_descriptors": [
+        {
+          "id": "medical_license_input",
+          "name": "Medical License Credential",
+          "purpose": "Healthcare role requires an active medical license",
+          "constraints": {
+            "fields": [
+              {
+                "path": ["$.vc.type"],
+                "purpose": "Credential must be a medical license",
+                "filter": {
+                  "type": "array",
+                  "contains": {
+                    "const": "MedicalLicenseCredential"
+                  }
+                }
+              },
+              {
+                "path": ["$.iss"],
+                "purpose": "Issuer must be the trusted Ministry of Health",
+                "filter": {
+                  "type": "string",
+                  "const": "did:recitals:6afb5c97-0f77-4326-8236-35f8f6bc2d90"
+                }
+              },
+              {
+                "path": ["$.vc.credentialSubject.license.status"],
+                "purpose": "License must be in active status",
+                "filter": {
+                  "type": "string",
+                  "const": "active"
+                }
+              },
+              {
+                "path": ["$.exp"],
+                "purpose": "Credential must not be expired",
+                "filter": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "age-verification-pd": {
+      "id": "age-verification-pd",
+      "name": "Age Over 18 Verification",
+      "purpose": "Verify the holder is 18 years or older",
+      "format": {
+        "jwt_vc": {
+          "alg": ["ES256"]
+        }
+      },
+      "input_descriptors": [
+        {
+          "id": "age_credential_input",
+          "name": "Age Credential",
+          "purpose": "Must be 18 or older",
+          "constraints": {
+            "fields": [
+              {
+                "path": ["$.vc.type"],
+                "filter": {
+                  "type": "array",
+                  "contains": {
+                    "const": "AgeCredential"
+                  }
+                }
+              },
+              {
+                "path": ["$.vc.credentialSubject.age"],
+                "filter": {
+                  "type": "number",
+                  "minimum": 18
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
