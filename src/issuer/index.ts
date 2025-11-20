@@ -2,24 +2,32 @@
 import express from 'express';
 import { dbConnection } from '../db';
 import { createDid, getDid, getAllDids, updateDid, deleteDid } from '../shared/routes/didRoutes'
+import { issueVcRoute } from './routes/issueVc'
 
-const app = express();
-const PORT = process.env.PORT || 3002;
-app.use(express.json());
+const app = express()
+app.use(express.json())
 
 app.post('/dids', createDid)
 app.get('/dids/:id', getDid)
 app.get('/dids', getAllDids)
 app.patch('/dids/:id', updateDid)
 app.delete('/dids/:id', deleteDid)
+app.post('/issue-vc', issueVcRoute)
 
-dbConnection.initialize()
-  .then(() => {
+const PORT = process.env.ISSUER_PORT || 3002
+
+async function start() {
+  try {
+    await dbConnection.initialize()
+    console.log('✅ Database connected')
+
     app.listen(PORT, () => {
-      console.log(`✅ Wallet API listening at http://localhost:${PORT}`);
-    });
-  })
-  .catch((err) => {
-    console.error('❌ Failed to initialize DB connection', err);
-    process.exit(1);
-  });
+      console.log(`✅ Issuer API listening at http://localhost:${PORT}`)
+    })
+  } catch (err) {
+    console.error('❌ Failed to start issuer:', err)
+    process.exit(1)
+  }
+}
+
+start()

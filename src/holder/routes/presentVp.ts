@@ -1,63 +1,81 @@
 import { Request, Response } from 'express'
 import { SignJWT } from 'jose'
+import crypto from 'crypto'
 import { dbConnection } from '../../db'
 import { VerifiableCredential } from '../../db/entities/VerifiableCredential'
-import { Identity } from '../../db/entities/Participant'
+import { Participant } from '../../db/entities/Participant'
+import { In } from 'typeorm'
 
 export async function presentVcRoute(req: Request, res: Response): Promise<void> {
   try {
-    const { nonce, domain, type } = req.body
+    const { challenge, domain, vcIds } = req.body
 
-    const identityRepo = dbConnection.getRepository(Identity)
+    // Validate input
+    if (!challenge || !domain || !Array.isArray(vcIds)) {
+      res.status(400).json({
+        error: 'Request must include challenge, domain, and vcIds (array)'
+      })
+    }
+
+    // Lookup holder DID
+    const identityRepo = dbConnection.getRepository(Participant)
     const holder = await identityRepo.findOneBy({ role: 'holder' })
-
     if (!holder) {
       res.status(500).json({ error: 'Holder DID not found' })
-      return
     }
 
-    //Private Key of the holder to sign the VP
-    const keyRepo = dbConnection.getRepository(require('../../db/entities/Key').Key);
-    const signingKey = await keyRepo.findOneBy({ did: holder.did });
-    if (!signingKey) {
-      res.status(500).json({ error: 'Holder private key not found' });
-      return;
+    // Load holder’s private key
+    const keyRepo = dbConnection.getRepository(require('../../db/entities/Key').Key)
+    const didRepo = dbConnection.getRepository(require('../../db/entities/Did').Did)
+    const did = await didRepo.findOneBy({ participant_id: holder!.id })
+    const keyRecord = await keyRepo.findOneBy({ did: did!.did })
+    if (!keyRecord) {
+      res.status(500).json({ error: 'Holder private key not found' })
     }
-    const holderPrivateJwk = JSON.parse(signingKey.private_jwk);
+    const holderPrivateJwk = JSON.parse(keyRecord!.private_jwk)
 
-    //Get the Verifiable Credentials
+    // Fetch exactly the selected VCs
     const vcRepo = dbConnection.getRepository(VerifiableCredential)
-    const vcs = await vcRepo.find(type ? { where: { type } } : {});
-
-    if (!vcs.length) {
-      res.status(404).json({ error: 'No credentials to present' });
-      return;
+    const selectedVcs = await vcRepo.findBy({ id: In(vcIds) })
+    if (selectedVcs.length !== vcIds.length) {
+      res.status(404).json({ error: 'One or more requested VCs not found' })
     }
 
-    const vp = {
+    // Ensure each VC belongs to the holder
+    const invalid = selectedVcs.find(vc => vc.subject !== did!.value)
+    if (invalid) {
+      res.status(403).json({ error: 'Cannot present VCs not owned by this holder' })
+    }
+
+    // Build the Verifiable Presentation
+    const vpPayload = {
       '@context': ['https://www.w3.org/2018/credentials/v1'],
-      type: ['VerifiablePresentation'],
-      verifiableCredential: vcs.map(vc => vc.jwt),
-      holder: holder.did
-    };
+      type: 'VerifiablePresentation',
+      verifiableCredential: selectedVcs.map(vc => vc.jwt),
+      holder: did!.value
+    }
 
-    const payload = {
-      vp: vp,                 // your VerifiablePresentation object
-      nonce,                     // custom challenge, directly in the payload
-      domain                     // optional: domain info, if verifier expects it
-    };
+    // Sign the VP as a JWT
+    const vpJwt = await new SignJWT({
+      vp: vpPayload,        // VP in 'vp' claim
+      nonce: challenge,     // challenge mapped to 'nonce' (W3C VC-JWT style)
+    })
+      .setProtectedHeader({
+        alg: 'ES256',
+        typ: 'JWT',
+        kid: `${did!.value}#key-1`
+      })
+      .setIssuer(did!.value)           // iss = holder DID
+      .setAudience(domain)               // aud = domain
+      .setIssuedAt()                     // iat = issued at
+      .setExpirationTime('5m')           // exp = 5 minutes
+      .setJti(crypto.randomUUID())       // jti = unique ID
+      .sign(holderPrivateJwk)
 
-    const vpJwt = await new SignJWT(payload)
-      .setProtectedHeader({ alg: 'ES256', typ: 'JWT' })
-      .setIssuer(holder.did)
-      .setIssuedAt()
-      .setExpirationTime('5m')
-      .setAudience(domain)
-      .sign(holderPrivateJwk);
-
-    res.status(200).json({ verifiablePresentation: vpJwt  })
+    // Return the presentation
+    res.status(200).json({ verifiablePresentation: vpJwt })
   } catch (err) {
-    console.error('Error creating presentation:', err)
-    res.status(500).json({ error: 'Failed to generate VP' })
+    console.error('Error presenting VCs:', err)
+    res.status(500).json({ error: 'Internal error during VP creation' })
   }
 }

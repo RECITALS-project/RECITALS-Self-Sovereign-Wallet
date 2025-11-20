@@ -1,78 +1,114 @@
 import { Request, Response } from 'express'
-import fs from 'fs'
-import path from 'path'
-import { agent } from '../../agent'
+import * as jose from 'jose'
 import { dbConnection } from '../../db'
 import { Identity } from '../../db/entities/Participant'
 import { Key } from '../../db/entities/Key'
-import { SignJWT } from 'jose'
-import { v4 as uuidv4 } from 'uuid'
+import { SchemaValidator } from '../../services/schemaValidator'
 
 export async function issueVcRoute(req: Request, res: Response): Promise<void> {
   const { type, subjectData, issuerAlias } = req.body
 
+  // Validate input
   if (!type || !subjectData || !issuerAlias) {
-    res.status(400).json({ error: 'Missing type, subjectData, or issuerAlias' })
+    res.status(400).json({ error: 'Missing required fields: type, subjectData, issuerAlias' })
     return
   }
 
-  // Defensive: enforce subjectData.id is present
   if (!subjectData.id) {
-    res.status(400).json({ error: 'subjectData must include "id" (holder DID)' });
-    return;
+    res.status(400).json({ error: 'subjectData must include "id" (holder DID)' })
+    return
   }
 
   try {
     const identityRepo = dbConnection.getRepository(Identity)
     const keyRepo = dbConnection.getRepository(Key)
 
+    // ✅ Find issuer
     const issuer = await identityRepo.findOneBy({ alias: issuerAlias, role: 'issuer' })
     if (!issuer) {
-      res.status(404).json({ error: `Issuer alias '${issuerAlias}' not found` })
+      res.status(404).json({ error: `Issuer '${issuerAlias}' not found` })
       return
     }
 
-    const key = await keyRepo.findOneBy({ did: issuer.did })
-    if (!key) {
-      res.status(500).json({ error: 'Issuer private key not found' })
-      return
-    }
-    
-    const privateJwk = JSON.parse(key.private_jwk)
-
-    // Load VC template (mandatory)
-    const templatePath = path.join(__dirname, '../credentials', `${type}.json`)
-    if (!fs.existsSync(templatePath)) {
-      res.status(404).json({ error: `VC template "${type}" not found` })
+    // ✅ Find issuer's private key
+    const issuerKey = await keyRepo.findOneBy({ did: issuer.did })
+    if (!issuerKey) {
+      res.status(404).json({ error: 'Issuer key not found' })
       return
     }
 
-    const templateContent = fs.readFileSync(templatePath, 'utf-8')
-    const baseVc = JSON.parse(templateContent)
+    // ✅ STEP 1: VALIDATE AGAINST SCHEMA
+    console.log(`📋 Validating credential against schema: ${type}`)
+    const validationResult = await SchemaValidator.validateCredential(
+      type,
+      { credentialSubject: subjectData }
+    )
 
-    // Compose signed JWT
-    const jwt = await new SignJWT({
-      sub: subjectData.id,
-      nbf: Math.floor(Date.now() / 1000),
-      vc: {
-        ...baseVc,
-        credentialSubject: subjectData,
+    if (!validationResult.valid) {
+      const errorMessages = SchemaValidator.formatValidationErrors(validationResult.errors)
+      console.error('❌ Schema validation failed:', errorMessages)
+      res.status(400).json({
+        error: 'Credential data does not match schema',
+        validationErrors: errorMessages,
+        schemaUrl: SchemaValidator.getSchemaUrl(type)
+      })
+      return
+    }
+
+    // ✅ STEP 2: BUILD CREDENTIAL PAYLOAD
+    const schemaUrl = SchemaValidator.getSchemaUrl(type)
+    const now = Math.floor(Date.now() / 1000)
+
+    const credentialPayload = {
+      '@context': ['https://www.w3.org/2018/credentials/v1'],
+      'type': ['VerifiableCredential', type],
+      'credentialSchema': {
+        'id': schemaUrl,
+        'type': 'JsonSchemaValidator2018'
       },
-    })
+      'credentialSubject': subjectData
+    }
+
+    // ✅ STEP 3: BUILD JWT PAYLOAD
+    const jwtPayload = {
+      iss: issuer.did,
+      sub: subjectData.id,
+      nbf: now,
+      iat: now,
+      exp: now + (365 * 24 * 60 * 60),  // 1 year
+      jti: crypto.randomUUID(),
+      vc: credentialPayload
+    }
+
+    // ✅ STEP 4: SIGN WITH ISSUER'S PRIVATE KEY
+    console.log(`🔐 Signing credential with key from issuer: ${issuerAlias}`)
+    
+    const privateJwk = JSON.parse(issuerKey.private_jwk)
+    const privateKey = await jose.importJWK(privateJwk, 'ES256')
+
+    const jwt = await new jose.SignJWT(jwtPayload)
       .setProtectedHeader({
         alg: 'ES256',
         typ: 'JWT',
-        kid: `${issuer.did}#key-1`,
+        kid: `${issuer.did}#key-1`
       })
-      .setIssuer(issuer.did)
-      .setIssuedAt()
-      .setExpirationTime('1y')
-      .setJti(uuidv4())
-      .sign(privateJwk)
+      .sign(privateKey)
 
-    res.status(201).json({ verifiableCredential: jwt })
+    console.log(`✅ Credential issued successfully with schema validation`)
+
+    // ✅ RETURN JWT
+    res.status(201).json({
+      verifiableCredential: jwt,
+      message: '✅ Credential issued with W3C schema validation',
+      schemaValidated: true,
+      schemaUrl,
+      type,
+      issuer: issuer.did,
+      holder: subjectData.id
+    })
+
   } catch (err) {
-    console.error('Error issuing VC:', err)
-    res.status(500).json({ error: 'Failed to issue Verifiable Credential' })
+    console.error('❌ Error issuing credential:', err)
+    res.status(500).json({ error: 'Failed to issue credential', details: String(err) })
   }
 }

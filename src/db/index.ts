@@ -6,6 +6,7 @@ import { Did } from './entities/Did';
 import { DidDocument } from './entities/DidDocument';
 import { Key } from './entities/Key';
 import { VerifiableCredential } from './entities/VerifiableCredential';
+import { PresentationChallenge } from './entities/PresentationChallenge';
 
 export const dbConnection = new DataSource({
   type: 'sqlite',

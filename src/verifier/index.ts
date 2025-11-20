@@ -16,7 +16,7 @@ app.delete('/dids/:id', deleteDid)
 dbConnection.initialize()
   .then(() => {
     app.listen(PORT, () => {
-      console.log(`✅ Wallet API listening at http://localhost:${PORT}`);
+      console.log(`✅ Issuer API listening at http://localhost:${PORT}`);
     });
   })
   .catch((err) => {

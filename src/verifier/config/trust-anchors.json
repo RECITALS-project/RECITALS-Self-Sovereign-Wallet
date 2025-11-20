@@ -1,0 +1,14 @@
+{
+    "version": "1.0.0",
+    "updatedAt": "2025-10-03T12:15:00Z",
+    "anchors": {
+        "RECITALS_MINISTRY_OF_HEALTH": {
+            "did": "did:recitals:6afb5c97-0f77-4326-8236-35f8f6bc2d90",
+            "description": "Primary issuer for medical credentials",
+            "roles": [
+                "issuer"
+            ],
+            "revoked": false
+        }
+    }
+}
