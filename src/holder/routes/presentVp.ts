@@ -18,10 +18,10 @@ export async function presentVcRoute(req: Request, res: Response): Promise<void>
     }
 
     // Lookup holder DID
-    const identityRepo = dbConnection.getRepository(Participant)
-    const holder = await identityRepo.findOneBy({ role: 'holder' })
+    const participantRepo = dbConnection.getRepository(Participant)
+    const holder = await participantRepo.findOneBy({ role: 'holder' })
     if (!holder) {
-      res.status(500).json({ error: 'Holder DID not found' })
+      res.status(500).json({ error: 'Holder not found' })
     }
 
     // Load holder’s private key

@@ -5,6 +5,8 @@ import { Participant } from "../../db/entities/Participant"
 import { spawn } from 'child_process';
 import crypto from 'crypto';
 import path from 'path';
+import { generateKeyPair, exportJWK } from 'jose'
+import { Key } from "../../db/entities/Key";
 
 const scriptPath = path.resolve(__dirname, '../../../keri/create_keri_did.py');
 const venvPath = path.resolve(__dirname, '../../../venv/bin/python');
@@ -65,6 +67,43 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
     const randomValue = crypto.randomBytes(16).toString("hex"); // 32-char hex string
     const didValue = `did:dummy:${randomValue}`;
 
+    const { privateJwk, publicJwk } = await (async () => {
+      const keyPair = await crypto.subtle.generateKey(
+        {
+          name: "ECDSA",
+          namedCurve: "P-256",
+        },
+        true,
+        ["sign", "verify"]
+      );
+
+      const privateJwk: any = await exportJWK(keyPair.privateKey)
+      const publicJwk: any = await exportJWK(keyPair.publicKey)
+
+      privateJwk.alg = "ES256"
+      privateJwk.use = "sig"
+      privateJwk.kid = "key-1"
+
+      publicJwk.alg = "ES256"
+      publicJwk.use = "sig"
+      publicJwk.kid = "key-1"
+
+      return { privateJwk, publicJwk }
+    })()
+    // 3. Add required metadata
+    privateJwk.alg = 'ES256'
+    privateJwk.use = 'sig'
+    privateJwk.kid = 'key-1'
+
+    publicJwk.alg = 'ES256'
+    publicJwk.use = 'sig'
+    publicJwk.kid = 'key-1'
+
+    console.log(`Public key: ${JSON.stringify(publicJwk)}`)
+    const keyRepo = dbConnection.getRepository(Key)
+    const key = new Key()
+    key.did = didValue
+    key.private_jwk = JSON.stringify(privateJwk)
 
     const did = new Did()
     did.value = didValue
@@ -72,6 +111,7 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
     did.status = 'active';
 
     await didRepo.save(did)
+    await keyRepo.save(key)
 
     res.status(201).json(did)
   } catch (err) {

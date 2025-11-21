@@ -1,7 +1,7 @@
 import { Request, Response } from 'express'
 import axios from 'axios'
 import { dbConnection } from '../../db'
-import { Identity } from '../../db/entities/Participant'
+import { Participant } from '../../db/entities/Participant'
 import { VerifiableCredential } from '../../db/entities/VerifiableCredential'
 
 export async function requestVcRoute(req: Request, res: Response): Promise<void> {
@@ -13,24 +13,33 @@ export async function requestVcRoute(req: Request, res: Response): Promise<void>
   }
 
   try {
-    const identityRepo = dbConnection.getRepository(Identity)
+    const participantRepo = dbConnection.getRepository(Participant)
 
-    const holder = await identityRepo.findOneBy({ role: 'holder' })
+    const holder = await participantRepo.findOneBy({ role: 'holder' })
     if (!holder) {
       res.status(404).json({ error: 'Holder DID not found' })
       return
     }
-
-    subjectData.id = holder.did;
+    const did = await dbConnection.getRepository(require('../../db/entities/Did').Did).findOneBy({ participant_id: holder.id })
+    subjectData.id = did!.value;
 
     // Call the issuer to issue the VC
-    const issuerResponse = await axios.post('http://localhost:3002/issue-vc', {
-      type,
-      subjectData,
-      issuerAlias,
+    const issuerResponse = await fetch('http://localhost:3002/issue-vc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type,
+        subjectData,
+        issuerAlias
+      })
     })
 
-    const vcJwt = issuerResponse.data.verifiableCredential
+    if (!issuerResponse.ok) {
+      throw new Error(`Issuer responded with ${issuerResponse.status}`)
+    }
+
+    const issuerData = await issuerResponse.json()
+    const vcJwt = issuerData.verifiableCredential
 
     // Extract issuer DID from JWT for storage
     const payload = JSON.parse(
@@ -41,7 +50,7 @@ export async function requestVcRoute(req: Request, res: Response): Promise<void>
     const record = vcRepo.create({
       type,
       issuer: payload.iss,
-      subject: holder.did,
+      subject: did!.value,
       jwt: vcJwt,
     })
 
