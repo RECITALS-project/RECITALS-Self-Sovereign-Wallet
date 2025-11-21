@@ -1,10 +1,10 @@
 import { Request, Response } from 'express'
-import { SignJWT } from 'jose'
 import crypto from 'crypto'
 import { dbConnection } from '../../db'
 import { VerifiableCredential } from '../../db/entities/VerifiableCredential'
 import { Participant } from '../../db/entities/Participant'
 import { In } from 'typeorm'
+import { SignJWT, importJWK } from 'jose'
 
 export async function presentVcRoute(req: Request, res: Response): Promise<void> {
   try {
@@ -32,7 +32,6 @@ export async function presentVcRoute(req: Request, res: Response): Promise<void>
     if (!keyRecord) {
       res.status(500).json({ error: 'Holder private key not found' })
     }
-    const holderPrivateJwk = JSON.parse(keyRecord!.private_jwk)
 
     // Fetch exactly the selected VCs
     const vcRepo = dbConnection.getRepository(VerifiableCredential)
@@ -55,22 +54,28 @@ export async function presentVcRoute(req: Request, res: Response): Promise<void>
       holder: did!.value
     }
 
-    // Sign the VP as a JWT
+    // Parse JWK from DB
+    const holderPrivateJwk = JSON.parse(keyRecord!.private_jwk)
+
+    // Convert to a CryptoKey
+    const signingKey = await importJWK(holderPrivateJwk, 'ES256')
+
+    // Sign the VP JWT
     const vpJwt = await new SignJWT({
-      vp: vpPayload,        // VP in 'vp' claim
-      nonce: challenge,     // challenge mapped to 'nonce' (W3C VC-JWT style)
+      vp: vpPayload,
+      nonce: challenge
     })
       .setProtectedHeader({
         alg: 'ES256',
         typ: 'JWT',
         kid: `${did!.value}#key-1`
       })
-      .setIssuer(did!.value)           // iss = holder DID
-      .setAudience(domain)               // aud = domain
-      .setIssuedAt()                     // iat = issued at
-      .setExpirationTime('5m')           // exp = 5 minutes
-      .setJti(crypto.randomUUID())       // jti = unique ID
-      .sign(holderPrivateJwk)
+      .setIssuer(did!.value)
+      .setAudience(domain)
+      .setIssuedAt()
+      .setExpirationTime('5m')
+      .setJti(crypto.randomUUID())
+      .sign(signingKey)
 
     // Return the presentation
     res.status(200).json({ verifiablePresentation: vpJwt })
