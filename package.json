@@ -12,6 +12,7 @@
   "author": "",
   "license": "ISC",
   "description": "",
+  "type": "module",
   "dependencies": {
     "@or13/did-jwk": "^0.0.4",
     "@sphereon/openid4vci-client": "^0.4.0",
