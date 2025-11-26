@@ -1,15 +1,18 @@
-import { Did } from "../../db/entities/Did"
-import { dbConnection } from "../../db"
+import { Did } from '../../db/entities/Did.js'
+import { dbConnection } from '../../db/index.js'
 import { Request, Response } from "express"
-import { Participant } from "../../db/entities/Participant"
+import { Participant } from '../../db/entities/Participant.js'
 import { spawn } from 'child_process';
 import crypto from 'crypto';
 import path from 'path';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
 import { generateKeyPair, exportJWK } from 'jose'
-import { Key } from "../../db/entities/Key";
+import { Key } from "../../db/entities/Key.js";
+import { generateSideosDid } from '../../../didMethods/sideos.js';
 
-const scriptPath = path.resolve(__dirname, '../../../keri/create_keri_did.py');
-const venvPath = path.resolve(__dirname, '../../../venv/bin/python');
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 export async function createDid(req: Request<{ participantTitle: string }>, res: Response): Promise<void> {
   try{
@@ -32,78 +35,48 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
       return
     }
 
-    // const didValue = await new Promise<string>((resolve, reject) => {
-    //   const python = spawn(venvPath, [`${scriptPath}`]);
+    const { didValue, publicPEM, privatePEM } = await generateSideosDid();
+    
+    // const randomValue = crypto.randomBytes(16).toString("hex"); // 32-char hex string
+    // const didValue = `did:dummy:${randomValue}`;
 
-    //   let output = '';
-    //   python.stdout.on('data', (data) => {
-    //     output += data.toString();
-    //   });
+    // const { privateJwk, publicJwk } = await (async () => {
+    //   const keyPair = await crypto.subtle.generateKey(
+    //     {
+    //       name: "ECDSA",
+    //       namedCurve: "P-256",
+    //     },
+    //     true,
+    //     ["sign", "verify"]
+    //   );
 
-    //   python.stderr.on('data', (data) => {
-    //     console.error('Python error:', data.toString());
-    //   });
+    //   const privateJwk: any = await exportJWK(keyPair.privateKey)
+    //   const publicJwk: any = await exportJWK(keyPair.publicKey)
 
-    //   python.on('close', (code) => {
-    //     if (code === 0) {
-    //       try {
-    //         // Extract the DID from stdout
-    //         const match = output.match(/did:keri:[A-Za-z0-9\-_]+/);
-    //         if (match) {
-    //           resolve(match[0]);
-    //         } else {
-    //           reject(new Error('Could not find DID in Python output'));
-    //         }
-    //       } catch (err) {
-    //         reject(new Error('Error parsing Python output: ' + err));
-    //       }
-    //     } else {
-    //       reject(new Error(`KERIpy process failed with code ${code}`));
-    //     }
-    //   });
-    // });
-    // SIDEOS script is currently not working, due to environment issues.
-    // For now, we will mock the DID value.
-    const randomValue = crypto.randomBytes(16).toString("hex"); // 32-char hex string
-    const didValue = `did:dummy:${randomValue}`;
+    //   privateJwk.alg = "ES256"
+    //   privateJwk.use = "sig"
+    //   privateJwk.kid = "key-1"
 
-    const { privateJwk, publicJwk } = await (async () => {
-      const keyPair = await crypto.subtle.generateKey(
-        {
-          name: "ECDSA",
-          namedCurve: "P-256",
-        },
-        true,
-        ["sign", "verify"]
-      );
+    //   publicJwk.alg = "ES256"
+    //   publicJwk.use = "sig"
+    //   publicJwk.kid = "key-1"
 
-      const privateJwk: any = await exportJWK(keyPair.privateKey)
-      const publicJwk: any = await exportJWK(keyPair.publicKey)
+    //   return { privateJwk, publicJwk }
+    // })()
+    // // 3. Add required metadata
+    // privateJwk.alg = 'ES256'
+    // privateJwk.use = 'sig'
+    // privateJwk.kid = 'key-1'
 
-      privateJwk.alg = "ES256"
-      privateJwk.use = "sig"
-      privateJwk.kid = "key-1"
+    // publicJwk.alg = 'ES256'
+    // publicJwk.use = 'sig'
+    // publicJwk.kid = 'key-1'
 
-      publicJwk.alg = "ES256"
-      publicJwk.use = "sig"
-      publicJwk.kid = "key-1"
-
-      return { privateJwk, publicJwk }
-    })()
-    // 3. Add required metadata
-    privateJwk.alg = 'ES256'
-    privateJwk.use = 'sig'
-    privateJwk.kid = 'key-1'
-
-    publicJwk.alg = 'ES256'
-    publicJwk.use = 'sig'
-    publicJwk.kid = 'key-1'
-
-    console.log(`Public key: ${JSON.stringify(publicJwk)}`)
+    // console.log(`Public key: ${JSON.stringify(publicJwk)}`)
     const keyRepo = dbConnection.getRepository(Key)
     const key = new Key()
     key.did = didValue
-    key.private_jwk = JSON.stringify(privateJwk)
+    key.private_jwk = JSON.stringify(privatePEM)
 
     const did = new Did()
     did.value = didValue

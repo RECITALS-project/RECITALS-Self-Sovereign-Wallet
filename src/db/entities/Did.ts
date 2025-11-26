@@ -1,6 +1,4 @@
 import { Entity, Column, OneToMany, ManyToOne, JoinColumn, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm'
-import { Participant } from './Participant';
-import { DidDidDocument } from './DidDidDocument';
 
 @Entity('did')
 export class Did {
@@ -13,14 +11,14 @@ export class Did {
   @Column()
   status!: 'active' | 'deactivated'
 
-  @OneToMany(() => DidDidDocument, did => did.did)
-  dids!: DidDidDocument[]
+  @OneToMany('DidDidDocument', 'did')
+  dids!: any[]
 
-  @ManyToOne(() => Participant, (participant) => participant.dids, {
+  @ManyToOne('Participant', 'dids', {
     onDelete: 'CASCADE'
   })
   @JoinColumn({name: 'participant_id'})
-  participant_id!: Participant
+  participant_id!: any
 
   @CreateDateColumn()
   created_at!: Date;

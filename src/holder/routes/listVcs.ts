@@ -1,6 +1,6 @@
 import { Request, Response } from 'express'
-import { dbConnection } from '../../db'
-import { VerifiableCredential } from '../../db/entities/VerifiableCredential'
+import { dbConnection } 
+import { VerifiableCredential } 
 import { decodeJwt } from 'jose'
 
 // Define the VC JWT payload structure

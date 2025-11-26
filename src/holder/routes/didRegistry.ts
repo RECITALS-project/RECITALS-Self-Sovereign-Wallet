@@ -1,6 +1,6 @@
 import { Request, Response } from 'express'
-import { dbConnection } from '../../db'
-import { DidRegistry } from '../../db/entities/Did'
+import { dbConnection } 
+import { DidRegistry } 
 
 export async function registerDid(req: Request, res: Response): Promise<void>  {
   const { did, publicKeyJwk } = req.body

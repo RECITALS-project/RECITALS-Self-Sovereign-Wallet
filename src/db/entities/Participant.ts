@@ -1,6 +1,6 @@
 // db/entities/Identity.ts
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany } from 'typeorm'
-import { Did } from './Did';
+import { Did } from './Did.js';
 // Can refer to a DID subject and/or a DID controller
 @Entity('participant')
 export class Participant {

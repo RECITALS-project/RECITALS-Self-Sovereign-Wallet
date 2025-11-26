@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start:shared": "ts-node src/shared/index.ts",
-    "start:holder": "ts-node src/holder/index.ts",
-    "start:issuer": "ts-node src/issuer/index.ts",
-    "start:verifier": "ts-node src/verifier/index.ts"
+    "start:shared": "node --loader ts-node/esm src/shared/index.ts",
+    "start:holder": "node --loader ts-node/esm src/holder/index.ts",
+    "start:issuer": "node --loader ts-node/esm src/issuer/index.ts",
+    "start:verifier": "node --loader ts-node/esm src/verifier/index.ts"
   },
   "keywords": [],
   "author": "",

@@ -1,9 +1,9 @@
 import { Request, Response } from 'express'
 import * as jose from 'jose'
-import { dbConnection } from '../../db'
-import { Participant } from '../../db/entities/Participant'
-import { Key } from '../../db/entities/Key'
-import { SchemaValidator } from '../../services/schemaValidator'
+import { dbConnection } from '../../db/index.js'
+import { Participant } from '../../db/entities/Participant.js'
+import { Key } from '../../db/entities/Key.js'
+import { SchemaValidator } from '../../services/schemaValidator.js'
 
 export async function issueVcRoute(req: Request, res: Response): Promise<void> {
   const { type, subjectData, issuerAlias } = req.body

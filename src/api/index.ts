@@ -1,18 +1,18 @@
 import express from 'express';
-import { dbConnection } from '../db';
+import { dbConnection } ;
 // import {requestVcRoute} from "./routes/requestVc"
-import { requestVcRoute } from '../holder/routes/requestVc';
+import { requestVcRoute } ;
 // import { listVcsRoute } from './routes/listVcs';
-import { listVcsRoute } from '../holder/routes/listVcs';
+import { listVcsRoute } ;
 // import { createDid } from './routes/createDid';
-import { createDid } from '../shared/routes/didRoutes';
+import { createDid } ;
 // import { presentVcRoute } from './routes/presentVp';
-import { presentVcRoute } from '../holder/routes/presentVp';
+import { presentVcRoute } ;
 // import { deleteVcRoute } from './routes/deleteVc';
-import { deleteVcRoute } from '../holder/routes/deleteVc';
+import { deleteVcRoute } ;
 // import {registerDid} from './routes/didRegistry'
 // import {getDid} from './routes/didRegistry'
-import { getDid } from '../shared/routes/didRoutes'
+import { getDid } 
 
 const app = express();
 const PORT = process.env.PORT || 3000;

@@ -1,5 +1,5 @@
 import { Entity, Column, OneToMany, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm'
-import { DidDidDocument } from './DidDidDocument'
+import { DidDidDocument } from './DidDidDocument.js'
 
 @Entity('did_document')
 export class DidDocument {

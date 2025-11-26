@@ -1,8 +1,8 @@
 // src/issuer/index.ts
 import express from 'express';
-import { dbConnection } from '../db';
-import { createDid, getDid, getAllDids, updateDid, deleteDid } from '../shared/routes/didRoutes'
-import { issueVcRoute } from './routes/issueVc'
+import { dbConnection } from '../db/index.js'
+import { createDid, getDid, getAllDids, updateDid, deleteDid } from '../shared/routes/didRoutes.js'
+import { issueVcRoute } from './routes/issueVc.js'
 
 const app = express()
 app.use(express.json())

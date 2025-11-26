@@ -1,5 +1,5 @@
-import { Participant } from "../../db/entities/Participant"
-import { dbConnection } from "../../db"
+import { Participant } from '../../db/entities/Participant.js'
+import { dbConnection } from '../../db/index.js'
 import { Request, Response } from "express"
 
 export async function createParticipant(req: Request, res: Response): Promise<void> {

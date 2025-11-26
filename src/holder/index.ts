@@ -1,12 +1,12 @@
 // src/holder/index.ts
 import express from 'express';
-import { dbConnection } from '../db';
-import { createDid, getDid, getAllDids, updateDid, deleteDid } from '../shared/routes/didRoutes'
+import { dbConnection } ;
+import { createDid, getDid, getAllDids, updateDid, deleteDid } 
 import { requestVcRoute } from './routes/requestVc';
 import { listVcsRoute } from './routes/listVcs';
 import { presentVcRoute } from './routes/presentVp';
 import { deleteVcRoute } from './routes/deleteVc';
-import { issueVcRoute } from '../issuer/routes/issueVc';
+import { issueVcRoute } ;
 
 const app = express();
 const PORT = process.env.PORT || 3001;

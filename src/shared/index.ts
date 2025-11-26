@@ -1,9 +1,9 @@
 // src/shared/index.ts
 import express from 'express'
-import { dbConnection } from '../db'
+import { dbConnection } from '../db/index.js'
 import { createParticipant, getParticipant, getAllParticipants,
-        updateParticipant, deleteParticipant } from './routes/participantRoutes'
-import { createDid, getDid, getAllDids, updateDid, deleteDid } from './routes/didRoutes'
+        updateParticipant, deleteParticipant } from './routes/participantRoutes.js'
+import { createDid, getDid, getAllDids, updateDid, deleteDid } from './routes/didRoutes.js'
 
 const app = express()
 const PORT = 3000

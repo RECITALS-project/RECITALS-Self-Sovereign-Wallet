@@ -1,7 +1,7 @@
 // src/verifier/index.ts
 import express from 'express';
-import { dbConnection } from '../db';
-import { createDid, getDid, getAllDids, updateDid, deleteDid } from '../shared/routes/didRoutes'
+import { dbConnection } ;
+import { createDid, getDid, getAllDids, updateDid, deleteDid } 
 
 const app = express();
 const PORT = process.env.VERIFIER_PORT || 3003;

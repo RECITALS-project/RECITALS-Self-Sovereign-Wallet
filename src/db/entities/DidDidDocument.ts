@@ -1,23 +1,21 @@
 import { Entity, ManyToOne, JoinColumn, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn} from 'typeorm'
-import { Did } from './Did'
-import { DidDocument } from './DidDocument'
 
 @Entity('did_did_document')
 export class DidDidDocument {
   @PrimaryGeneratedColumn()
   id!: number
 
-  @ManyToOne(() => Did, did => did.dids, {
+  @ManyToOne('Did', 'dids', {
     onDelete: 'CASCADE'
   })
   @JoinColumn({name: 'did_id'})
-  did!: Did
+  did!: any
 
-  @ManyToOne(() => DidDocument, didDocument => didDocument.didDidDocument, {
+  @ManyToOne('DidDocument', 'didDidDocument', {
     onDelete: 'CASCADE'
   })
   @JoinColumn({name: 'did_document_id'})
-  didDocuments!: DidDocument
+  didDocuments!: any
 
   @CreateDateColumn()
   created_at!: Date;
