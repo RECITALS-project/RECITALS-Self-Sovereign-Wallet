@@ -1,6 +1,6 @@
 import { Request, Response } from 'express'
-import { dbConnection } 
-import { VerifiableCredential } 
+import { dbConnection } from '../../db/index.js'
+import { VerifiableCredential } from '../../db/entities/VerifiableCredential.js'
 import { In } from 'typeorm'
 
 export async function deleteVcRoute(req: Request, res: Response): Promise<void> {

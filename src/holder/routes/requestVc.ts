@@ -1,8 +1,7 @@
 import { Request, Response } from 'express'
-import axios from 'axios'
-import { dbConnection } 
-import { Participant } 
-import { VerifiableCredential } 
+import { dbConnection } from '../../db/index.js'
+import { VerifiableCredential } from '../../db/entities/VerifiableCredential.js'
+import { Participant }  from '../../db/entities/Participant.js'
 
 export async function requestVcRoute(req: Request, res: Response): Promise<void> {
   const { type, subjectData, issuerAlias } = req.body

@@ -1,8 +1,8 @@
 import { Request, Response } from 'express'
 import crypto from 'crypto'
-import { dbConnection } 
-import { VerifiableCredential } 
-import { Participant } 
+import { dbConnection } from '../../db/index.js'
+import { VerifiableCredential } from '../../db/entities/VerifiableCredential.js'
+import { Participant }  from '../../db/entities/Participant.js'
 import { In } from 'typeorm'
 import { SignJWT, importJWK } from 'jose'
 
