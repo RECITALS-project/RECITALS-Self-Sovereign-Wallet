@@ -2,6 +2,7 @@ import { Request, Response } from 'express'
 import { dbConnection } from '../../db/index.js'
 import { VerifiableCredential } from '../../db/entities/VerifiableCredential.js'
 import { Participant }  from '../../db/entities/Participant.js'
+import { Did } from '../../db/entities/Did.js'
 
 export async function requestVcRoute(req: Request, res: Response): Promise<void> {
   const { type, subjectData, issuerAlias } = req.body
@@ -19,7 +20,7 @@ export async function requestVcRoute(req: Request, res: Response): Promise<void>
       res.status(404).json({ error: 'Holder DID not found' })
       return
     }
-    const did = await dbConnection.getRepository(require('../../db/entities/Did').Did).findOneBy({ participant_id: holder.id })
+    const did = await dbConnection.getRepository(Did).findOneBy({ participant_id: holder.id })
     subjectData.id = did!.value;
 
     // Call the issuer to issue the VC

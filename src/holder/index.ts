@@ -19,6 +19,7 @@ app.delete('/dids/:id', deleteDid)
 
 app.post('/request-vc', requestVcRoute);
 app.get('/list-vcs', listVcsRoute);
+app.post('/list-vcs', listVcsRoute);
 app.post('/present-vc', presentVcRoute);
 app.delete('/delete-vc', deleteVcRoute)
 

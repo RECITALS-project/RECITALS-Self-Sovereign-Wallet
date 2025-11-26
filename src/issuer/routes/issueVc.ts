@@ -1,8 +1,9 @@
 import { Request, Response } from 'express'
-import * as jose from 'jose'
+import { importJWK, SignJWT } from 'jose'
 import { dbConnection } from '../../db/index.js'
 import { Participant } from '../../db/entities/Participant.js'
 import { Key } from '../../db/entities/Key.js'
+import { Did } from '../../db/entities/Did.js'
 import { SchemaValidator } from '../../services/schemaValidator.js'
 
 export async function issueVcRoute(req: Request, res: Response): Promise<void> {
@@ -31,7 +32,7 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
     }
 
     // ✅ Find issuer's private key
-    const issuerDid = await dbConnection.getRepository(require('../../db/entities/Did').Did).findOneBy({ participant_id: issuer.id })
+    const issuerDid = await dbConnection.getRepository(Did).findOneBy({ participant_id: issuer.id })
     if (!issuerDid) {
       res.status(404).json({ error: 'Issuer DID not found' })
       return
@@ -89,9 +90,9 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
     console.log(`🔐 Signing credential with key from issuer: ${issuerAlias}`)
     
     const privateJwk = JSON.parse(issuerKey.private_jwk)
-    const privateKey = await jose.importJWK(privateJwk, 'ES256')
+    const privateKey = await importJWK(privateJwk, 'ES256')
 
-    const jwt = await new jose.SignJWT(jwtPayload)
+    const jwt = await new SignJWT(jwtPayload)
       .setProtectedHeader({
         alg: 'ES256',
         typ: 'JWT',
