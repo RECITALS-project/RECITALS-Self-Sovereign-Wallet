@@ -1,9 +1,10 @@
 import { Request, Response } from 'express'
-import * as jose from 'jose'
-import { dbConnection } from '../../db'
-import { Identity } from '../../db/entities/Identity'
-import { Key } from '../../db/entities/Key'
-import { SchemaValidator } from '../../services/schemaValidator'
+import { importJWK, SignJWT } from 'jose'
+import { dbConnection } from '../../db/index.js'
+import { Participant } from '../../db/entities/Participant.js'
+import { Key } from '../../db/entities/Key.js'
+import { Did } from '../../db/entities/Did.js'
+import { SchemaValidator } from '../../services/schemaValidator.js'
 
 export async function issueVcRoute(req: Request, res: Response): Promise<void> {
   const { type, subjectData, issuerAlias } = req.body
@@ -18,20 +19,25 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
     res.status(400).json({ error: 'subjectData must include "id" (holder DID)' })
     return
   }
-
+  console.log(type, subjectData, issuerAlias)
   try {
-    const identityRepo = dbConnection.getRepository(Identity)
+    const participantRepo = dbConnection.getRepository(Participant)
     const keyRepo = dbConnection.getRepository(Key)
 
     // ✅ Find issuer
-    const issuer = await identityRepo.findOneBy({ alias: issuerAlias, role: 'issuer' })
+    const issuer = await participantRepo.findOneBy({ title: issuerAlias, role: 'issuer' })
     if (!issuer) {
       res.status(404).json({ error: `Issuer '${issuerAlias}' not found` })
       return
     }
 
     // ✅ Find issuer's private key
-    const issuerKey = await keyRepo.findOneBy({ did: issuer.did })
+    const issuerDid = await dbConnection.getRepository(Did).findOneBy({ participant_id: issuer.id })
+    if (!issuerDid) {
+      res.status(404).json({ error: 'Issuer DID not found' })
+      return
+    }
+    const issuerKey = await keyRepo.findOneBy({ did: issuerDid.value })
     if (!issuerKey) {
       res.status(404).json({ error: 'Issuer key not found' })
       return
@@ -71,7 +77,7 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
 
     // ✅ STEP 3: BUILD JWT PAYLOAD
     const jwtPayload = {
-      iss: issuer.did,
+      iss: issuerDid.value,
       sub: subjectData.id,
       nbf: now,
       iat: now,
@@ -84,13 +90,13 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
     console.log(`🔐 Signing credential with key from issuer: ${issuerAlias}`)
     
     const privateJwk = JSON.parse(issuerKey.private_jwk)
-    const privateKey = await jose.importJWK(privateJwk, 'ES256')
+    const privateKey = await importJWK(privateJwk, 'ES256')
 
-    const jwt = await new jose.SignJWT(jwtPayload)
+    const jwt = await new SignJWT(jwtPayload)
       .setProtectedHeader({
         alg: 'ES256',
         typ: 'JWT',
-        kid: `${issuer.did}#key-1`
+        kid: `${issuerDid.value}#key-1`
       })
       .sign(privateKey)
 
@@ -103,7 +109,7 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
       schemaValidated: true,
       schemaUrl,
       type,
-      issuer: issuer.did,
+      issuer: issuerDid.value,
       holder: subjectData.id
     })
 

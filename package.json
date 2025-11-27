@@ -3,15 +3,18 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start:api": "ts-node src/api/index.ts",
-    "start:issuer": "ts-node src/issuer/index.ts",
-    "start:verifier": "ts-node src/verifier/index.ts"
+    "start:shared": "node --loader ts-node/esm src/shared/index.ts",
+    "start:holder": "node --loader ts-node/esm src/holder/index.ts",
+    "start:issuer": "node --loader ts-node/esm src/issuer/index.ts",
+    "start:verifier": "node --loader ts-node/esm src/verifier/index.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
+  "type": "module",
   "dependencies": {
+    "@or13/did-jwk": "^0.0.4",
     "@sphereon/openid4vci-client": "^0.4.0",
     "@veramo/core": "^6.0.0",
     "@veramo/credential-w3c": "^6.0.0",

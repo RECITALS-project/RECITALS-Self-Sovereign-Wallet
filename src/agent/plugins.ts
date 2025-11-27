@@ -5,9 +5,9 @@ import { DIDManager } from '@veramo/did-manager'
 import { DIDResolverPlugin } from '@veramo/did-resolver'
 import { CredentialPlugin } from '@veramo/credential-w3c'
 import { Resolver } from 'did-resolver'
-import { getRecitalsDidResolver } from '../resolver/recitalsResolver'
+import { getRecitalsDidResolver } 
 import { KeyStore, DIDStore, PrivateKeyStore, DataStore, DataStoreORM } from '@veramo/data-store'
-import { dbConnection } from '../db/index'
+import { dbConnection } 
 import 'dotenv/config'
 
 // Require KMS secret in production

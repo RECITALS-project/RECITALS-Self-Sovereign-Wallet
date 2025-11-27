@@ -1,8 +1,8 @@
-import { dbConnection } from '../../db'
-import { PresentationChallenge } from '../../db/entities/PresentationChallenge'
+import { dbConnection } from '../../db/index.js'
+import { PresentationChallenge } from '../../db/entities/PresentationChallenge.js'
 import { Request, Response } from 'express'
-import { agent } from '../../agent/index'
-import { SchemaValidator } from '../../services/schemaValidator'
+import { agent } from '../../agent/index.js'
+import { SchemaValidator } from '../../services/schemaValidator.js'
 import { decodeJwt } from 'jose'
 
 export async function verifyPresentationRoute(req: Request, res: Response): Promise<void> {

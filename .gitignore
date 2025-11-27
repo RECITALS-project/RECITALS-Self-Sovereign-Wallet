@@ -1,0 +1,13 @@
+venv/
+.venv/
+env/
+
+/node_modules
+
+.vscode/
+.idea/
+
+__pycache__/
+
+veramo.sqlite
+node_modules

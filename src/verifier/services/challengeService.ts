@@ -1,5 +1,5 @@
-import { dbConnection } from '../../db'
-import { PresentationChallenge } from '../../db/entities/PresentationChallenge'
+import { dbConnection } from '../../db/index.js'
+import { PresentationChallenge } from '../../db/entities/PresentationChallenge.js'
 import { LessThan } from 'typeorm'
 
 export class ChallengeService {

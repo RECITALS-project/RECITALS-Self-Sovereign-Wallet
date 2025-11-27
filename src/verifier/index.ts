@@ -1,21 +1,18 @@
 // src/verifier/index.ts
 import express from 'express';
-import { dbConnection } from '../db';
-import { createDid } from './routes/createDid';
-import {requestPresentationRoute} from './routes/requestVp'
-import { verifyPresentationRoute } from './routes/verifyVp';
+import { dbConnection } from '../db/index.js';
+import { createDid, getDid, getAllDids, updateDid, deleteDid } from '../shared/routes/didRoutes.js';
 
 const app = express();
-const PORT = process.env.VERIFIER_PORT || 3001;
+const PORT = process.env.VERIFIER_PORT || 3003;
 app.use(express.json());
 
-//Endpoint to receive and verify a VP
-app.post('/create-did', createDid);
-app.post('/request-vp', requestPresentationRoute);
-app.post('/verify-vp', verifyPresentationRoute);
+app.post('/dids', createDid)
+app.get('/dids/:id', getDid)
+app.get('/dids', getAllDids)
+app.patch('/dids/:id', updateDid)
+app.delete('/dids/:id', deleteDid)
 
-
-//Start the verifier server
 dbConnection.initialize()
   .then(() => {
     app.listen(PORT, () => {
