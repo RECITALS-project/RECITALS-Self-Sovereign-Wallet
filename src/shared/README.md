@@ -31,6 +31,8 @@ curl -X PATCH http://localhost:3000/participants/1 -H "Content-Type: application
 curl -X DELETE http://localhost:3000/participants/1 -H "Content-Type: application/json"
 ```
 
+### Dids
+
 **POST /dids**
 
 Request body:
@@ -58,4 +60,60 @@ curl -X PATCH http://localhost:3000/dids/1 -H "Content-Type: application/json" -
 The DID is not removed from the database but its status is set to deactivated.
 ```
 curl -X DELETE http://localhost:3000/dids/1 -H "Content-Type: application/json"
+```
+
+
+
+### Did Documents
+
+**POST /did-documents**
+
+```bash
+curl -X POST http://localhost:3000/did-documents \
+  -H "Content-Type: application/json" \
+  -d '{
+    "alsoKnownAs": [],
+    "controller": [],
+    "verificationMethod": [],
+    "authentication": [],
+    "assertionMethod": [],
+    "keyAgreement": [],
+    "capabilityInvocation": [],
+    "capabilityDelegation": [],
+    "service": []
+  }'
+```
+
+**GET /did-documents**
+
+```bash
+curl -X GET http://localhost:3000/did-documents/1
+```
+
+**GET /did-documents/:id**
+
+```bash
+curl -X GET http://localhost:3000/did-documents
+```
+
+**PATCH /did-documents/:id**
+
+```bash
+curl -X PATCH http://localhost:3000/did-documents/1 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "controller": ["did:example:12345"],
+    "service": [
+      {
+        "id": "service-1",
+        "type": "LinkedDomains",
+        "serviceEndpoint": "https://example.com"
+      }
+    ]
+  }'
+```
+
+**DELETE did-documents/:id**
+```bash
+curl -X DELETE http://localhost:3000/did-documents/1
 ```
