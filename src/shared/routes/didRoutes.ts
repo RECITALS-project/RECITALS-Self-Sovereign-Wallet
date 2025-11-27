@@ -110,8 +110,12 @@ export async function getAllDids(req: Request, res: Response): Promise <void> {
 export async function resolveDid(req: Request, res: Response): Promise<void> {
   try {
     // Accept DID from several common places: route param, query or body
-    const didValue = (req.params.did || req.query.did || req.body.did || req.params.id || '').toString()
-
+    const didValue =
+      (req.params.id ??
+       req.query.id ??
+       req.body.id ??
+       '').toString();
+    console.log(`given did: ${didValue}`)
     if (!didValue) {
       res.status(400).json({ error: 'No DID provided' })
       return
@@ -121,9 +125,10 @@ export async function resolveDid(req: Request, res: Response): Promise<void> {
 
     // Load related DidDidDocument entries and their DidDocument records
     const did = await didRepo.findOne({
-      where: { value: didValue },
+      where: { id: parseInt(didValue) },
       relations: ['dids', 'dids.didDocuments'],
-    })
+    });
+
 
     if (!did) {
       res.status(404).json({ error: `DID ${didValue} not found.` })
