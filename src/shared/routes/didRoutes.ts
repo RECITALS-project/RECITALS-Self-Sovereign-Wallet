@@ -107,6 +107,71 @@ export async function getAllDids(req: Request, res: Response): Promise <void> {
   }
 }
 
+export async function resolveDid(req: Request, res: Response): Promise<void> {
+  try {
+    // Accept DID from several common places: route param, query or body
+    const didValue = (req.params.did || req.query.did || req.body.did || req.params.id || '').toString()
+
+    if (!didValue) {
+      res.status(400).json({ error: 'No DID provided' })
+      return
+    }
+
+    const didRepo = dbConnection.getRepository(Did)
+
+    // Load related DidDidDocument entries and their DidDocument records
+    const did = await didRepo.findOne({
+      where: { value: didValue },
+      relations: ['dids', 'dids.didDocuments'],
+    })
+
+    if (!did) {
+      res.status(404).json({ error: `DID ${didValue} not found.` })
+      return
+    }
+
+    // Build resolved DID Document by applying any linked DidDocument records (off-chain updates).
+    // We sort the join entries by creation time to apply older documents first, newer ones override.
+    const joins = Array.isArray(did.dids) ? did.dids.slice() : []
+    joins.sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+
+    const resolved: any = {
+      '@context': 'https://www.w3.org/ns/did/v1',
+      id: did.value,
+    }
+
+    for (const j of joins) {
+      const doc = j && j.didDocuments ? j.didDocuments : null
+      if (!doc) continue
+
+      // Copy known DID Document fields from stored DidDocument JSON columns into the resolved document.
+      // Later entries overwrite earlier values (to model off-chain updates applied in time order).
+      const fields = [
+        'alsoKnownAs',
+        'controller',
+        'verificationMethod',
+        'authentication',
+        'assertionMethod',
+        'keyAgreement',
+        'capabilityInvocation',
+        'capabilityDelegation',
+        'service',
+      ]
+
+      for (const f of fields) {
+        if (doc[f] !== undefined && doc[f] !== null) {
+          resolved[f] = doc[f]
+        }
+      }
+    }
+
+    res.status(200).json(resolved)
+  } catch (err) {
+    console.error('Failed to resolve DID:', err)
+    res.status(500).json({ error: 'Failed to resolve DID' })
+  }
+}
+
 
 export async function updateDid(req: Request, res: Response): Promise<void> {
   try {

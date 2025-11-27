@@ -3,7 +3,9 @@ import express from 'express'
 import { dbConnection } from '../db/index.js'
 import { createParticipant, getParticipant, getAllParticipants,
         updateParticipant, deleteParticipant } from './routes/participantRoutes.js'
-import { createDid, getDid, getAllDids, updateDid, deleteDid } from './routes/didRoutes.js'
+import { createDid, getDid, getAllDids, resolveDid, updateDid, deleteDid } from './routes/didRoutes.js'
+import { createDidDocument, getDidDocument, getAllDidDocuments,
+        updateDidDocument, deleteDidDocument } from './routes/didDocumentRoutes.js'
 
 const app = express()
 const PORT = 3000
@@ -20,6 +22,13 @@ app.get('/dids/:id', getDid)
 app.get('/dids', getAllDids)
 app.patch('/dids/:id', updateDid)
 app.delete('/dids/:id', deleteDid)
+app.get('/dids/resolve/:id', resolveDid)
+
+app.post('/did-documents', createDidDocument)
+app.get('/did-documents/:id', getDidDocument)
+app.get('/did-documents', getAllDidDocuments)
+app.patch('/did-documents/:id', updateDidDocument)
+app.delete('/did-documents/:id', deleteDidDocument)
 
 //Start the verifier server
 dbConnection.initialize()
