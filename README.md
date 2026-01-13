@@ -40,6 +40,13 @@ npm run start:verifier
 
 ---
 
+## Security Note
+
+Private cryptographic keys are generated as **non-extractable** and are never exposed in plaintext.
+This design prepares the wallet for future integration with **HSM or TEE-backed Key Management Systems**,
+allowing signing operations without direct access to private key material.
+
+
 ## Usage Flow
 
 ### 1. Create a DID for holder, verifier and issuer
