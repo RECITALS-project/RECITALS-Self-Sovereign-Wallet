@@ -23,6 +23,9 @@ if (process.env.NODE_ENV !== 'production' && kmsSecretKey === 'default_secret') 
 }
 
 const secretBox = new SecretBox(kmsSecretKey)
+// TODO: Replace local KMS with HSM/TEE-backed Key Management System in production
+// Private keys must never be exportable or accessible outside secure hardware
+
 
 export const agentPlugins = [
   new KeyManager({
