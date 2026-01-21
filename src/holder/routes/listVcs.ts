@@ -78,9 +78,10 @@ export async function listVcsRoute(req: Request, res: Response): Promise<void> {
 
     const result = vcs.map(vc => {
       let vcData = null
+      let decoded: any = null
       
       try {
-        const decoded = decodeJwt(vc.jwt)
+        decoded = decodeJwt(vc.jwt)
         const payload = decoded as VcJwtPayload
         
         // Try to get VC data from the 'vc' claim first (W3C standard)
@@ -107,11 +108,18 @@ export async function listVcsRoute(req: Request, res: Response): Promise<void> {
         issuer: vc.issuer,
         subject: vc.subject,
         created_at: vc.created_at,
+        // Include jti (JWT ID) from the VC payload for better tracking
+        jti: decoded ? decoded.jti || null : null,
         vcData
       }
     })
 
-    res.status(200).json({ credentials: result })
+    // Format response with pretty printing option
+    const response = { 
+      credentials: result,
+      count: result.length 
+    }
+    res.status(200).json(response)
   } catch (err) {
     console.error('Failed to list VCs:', err)
     res.status(500).json({ error: 'Failed to list VCs' })

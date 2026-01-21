@@ -1,25 +1,34 @@
 // src/verifier/index.ts
 import express from 'express';
-import { dbConnection } from '../db/index.js';
-import { createDid, getDid, getAllDids, updateDid, deleteDid } from '../shared/routes/didRoutes.js';
+import { initializeDatabases } from '../db/initialize.js';
+import { createDidRouter } from '../shared/routes/didRouter.js';
+import { requestPresentationRoute } from './routes/requestVp.js'
+import { verifyPresentationRoute } from './routes/verifyVp.js'
 
 const app = express();
 const PORT = process.env.VERIFIER_PORT || 3003;
 app.use(express.json());
 
-app.post('/dids', createDid)
-app.get('/dids/:id', getDid)
-app.get('/dids', getAllDids)
-app.patch('/dids/:id', updateDid)
-app.delete('/dids/:id', deleteDid)
+// Use shared DID router
+app.use(createDidRouter())
 
-dbConnection.initialize()
-  .then(() => {
+app.post('/request', requestPresentationRoute)
+app.post('/verify', verifyPresentationRoute)
+
+async function startServer() {
+  try {
+    await initializeDatabases({
+      initializeBlockchain: true,
+      runBlockchainMigrations: false, // Only run migrations once (in shared service)
+    })
+
     app.listen(PORT, () => {
-      console.log(`✅ Issuer API listening at http://localhost:${PORT}`);
-    });
-  })
-  .catch((err) => {
-    console.error('❌ Failed to initialize DB connection', err);
+      console.log(`✅ Verifier API listening at http://localhost:${PORT}`);
+    })
+  } catch (err) {
+    console.error('❌ Failed to start server', err);
     process.exit(1);
-  });
+  }
+}
+
+startServer()

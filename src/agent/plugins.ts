@@ -5,9 +5,9 @@ import { DIDManager } from '@veramo/did-manager'
 import { DIDResolverPlugin } from '@veramo/did-resolver'
 import { CredentialPlugin } from '@veramo/credential-w3c'
 import { Resolver } from 'did-resolver'
-import { getRecitalsDidResolver } 
+import { getDidResolver } from '../resolver/didResolver.js'
 import { KeyStore, DIDStore, PrivateKeyStore, DataStore, DataStoreORM } from '@veramo/data-store'
-import { dbConnection } 
+import { dbConnection } from '../db/index.js'
 import 'dotenv/config'
 
 // Require KMS secret in production
@@ -35,9 +35,11 @@ export const agentPlugins = [
   }),
   new DIDManager({
     store: new DIDStore(dbConnection),
-    defaultProvider: 'did:recitals',
+    defaultProvider: 'did:sideos',
     providers: {
-      'did:recitals': {
+      // DID creation is handled via custom routes, not through Veramo's DIDManager
+      // This provider is kept for compatibility but throws errors to prevent accidental use
+      'did:sideos': {
         createIdentifier: async () => {
           throw new Error('Use /create-did route for custom creation')
         },
@@ -64,7 +66,7 @@ export const agentPlugins = [
   }),
   new DIDResolverPlugin({
     resolver: new Resolver({
-      ...getRecitalsDidResolver(),
+      ...getDidResolver(),
     }),
   }),
   new CredentialPlugin(),
