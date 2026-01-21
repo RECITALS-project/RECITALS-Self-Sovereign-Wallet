@@ -2,17 +2,10 @@ import { Did } from '../../db/entities/Did.js'
 import { dbConnection } from '../../db/index.js'
 import { Request, Response } from "express"
 import { Participant } from '../../db/entities/Participant.js'
-import { spawn } from 'child_process';
-import crypto from 'crypto';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { dirname } from 'path';
-import { generateKeyPair, exportJWK, importPKCS8 } from 'jose'
+import { exportJWK, importPKCS8 } from 'jose'
 import { Key } from "../../db/entities/Key.js";
 import { generateSideosDid } from '../../../didMethods/sideos.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+import { blockchainService } from '../../services/blockchain/DatabaseBlockchainService.js';
 
 export async function createDid(req: Request<{ participantTitle: string }>, res: Response): Promise<void> {
   try{
@@ -26,12 +19,22 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
 
     const didRepo = dbConnection.getRepository(Did)
     console.log('Found participant:', participant);
+    
+    // ✅ Check if participant already has an active DID
+    // Use proper relation query to find DIDs for this participant
     const existingDid = await didRepo.findOne({
       where: { participant_id: { id: participant.id } },
+      relations: ['participant_id']
     });
+    
     console.log('Existing DID for participant:', existingDid);
-    if ((existingDid) && (existingDid.status === 'active')) {
-      res.status(400).json({ error: `Participant with title ${req.body.participantTitle} already has a DID.` })
+    
+    if (existingDid && existingDid.status === 'active') {
+      res.status(400).json({ 
+        error: `Participant "${req.body.participantTitle}" already has an active DID.`,
+        existingDid: existingDid.value,
+        hint: 'Each participant can only have one active DID. Deactivate the existing DID first if you need to create a new one.'
+      })
       return
     }
 
@@ -45,23 +48,51 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
     privateJwk.use = 'sig'
     privateJwk.kid = 'key-1'
     
+    // Extract public key JWK (for blockchain)
+    const publicJwk = {
+      kty: privateJwk.kty,
+      crv: privateJwk.crv,
+      x: privateJwk.x,
+      y: privateJwk.y,
+      alg: privateJwk.alg,
+      use: privateJwk.use,
+    }
+
+    // ✅ STEP 1: Register DID on blockchain (public, immutable)
+    const controllerId = req.body.controller ? String(req.body.controller) : null
+    await blockchainService.registerDid({
+      did: didValue,
+      controller: controllerId,
+    })
+
+    // ✅ STEP 2: Add verification method to blockchain
+    await blockchainService.addVerificationMethod({
+      did: didValue,
+      keyId: 'key-1',
+      keyType: 'JsonWebKey2020',
+      publicKey: JSON.stringify(publicJwk),
+      controller: didValue,
+    })
+
+    // ✅ STEP 3: Store private key in application DB (private)
     const keyRepo = dbConnection.getRepository(Key)
     const key = new Key()
     key.did = didValue
     key.private_jwk = JSON.stringify(privateJwk)
+    await keyRepo.save(key)
 
+    // ✅ STEP 4: Store application-level DID record (links to participant)
     const did = new Did()
     did.value = didValue
     did.participant_id = participant;
     did.status = 'active';
-
     await didRepo.save(did)
-    await keyRepo.save(key)
 
+    console.log(`✅ DID ${didValue} created and registered on blockchain`)
     res.status(201).json(did)
   } catch (err) {
     console.error('Failed to create did:', err)
-    res.status(500).json({ error: 'Failed to create did' })
+    res.status(500).json({ error: 'Failed to create did', details: err instanceof Error ? err.message : String(err) })
   }
 }
 
@@ -88,6 +119,53 @@ export async function getDid(req: Request<{ id: number }>, res: Response<Did | {
   } catch (error) {
     console.error('Error fetching DID:', error);
     res.status(500).json({ error: 'Failed to fetch DID.' });
+  }
+}
+
+// NEW: GET by DID value string (for resolver)
+// This reads from blockchain (public data) for DID resolution
+export async function getDidByValue(req: Request, res: Response): Promise<void> {
+  try {
+    const didValue = req.params.didValue
+
+    if (!didValue) {
+      res.status(400).json({ error: 'No DID provided.' })
+      return
+    }
+
+    // ✅ Read from blockchain (public data)
+    const didRecord = await blockchainService.getDidRecord(didValue)
+    if (!didRecord || didRecord.deactivated === 1) {
+      res.status(404).json({ error: `DID ${didValue} not found or deactivated.` })
+      return
+    }
+
+    // Get verification methods from blockchain
+    const verificationMethods = await blockchainService.getVerificationMethods(didValue)
+    
+    if (verificationMethods.length === 0) {
+      res.status(404).json({ error: `No active verification methods found for DID ${didValue}.` })
+      return
+    }
+
+    // Return the first active verification method's public key
+    // In a real scenario, you might want to return all verification methods
+    const firstMethod = verificationMethods[0]
+    const publicKeyJwk = JSON.parse(firstMethod.public_key)
+
+    res.status(200).json({ 
+      publicKeyJwk,
+      did: didValue,
+      controller: didRecord.controller,
+      verificationMethods: verificationMethods.map(vm => ({
+        id: vm.key_id,
+        type: vm.key_type,
+        publicKeyJwk: JSON.parse(vm.public_key),
+      }))
+    })
+  } catch (error) {
+    console.error('Error fetching DID by value:', error)
+    res.status(500).json({ error: 'Failed to fetch DID.' })
   }
 }
 
@@ -121,59 +199,41 @@ export async function resolveDid(req: Request, res: Response): Promise<void> {
       return
     }
 
-    const didRepo = dbConnection.getRepository(Did)
-
-    // Load related DidDidDocument entries and their DidDocument records
-    const did = await didRepo.findOne({
-      where: { id: parseInt(didValue) },
-      relations: ['dids', 'dids.didDocuments'],
-    });
-
-
-    if (!did) {
-      res.status(404).json({ error: `DID ${didValue} not found.` })
+    // ✅ Resolve from blockchain (public data)
+    const didRecord = await blockchainService.getDidRecord(didValue)
+    
+    if (!didRecord || didRecord.deactivated === 1) {
+      res.status(404).json({ error: `DID ${didValue} not found or deactivated` })
       return
     }
 
-    // Build resolved DID Document by applying any linked DidDocument records (off-chain updates).
-    // We sort the join entries by creation time to apply older documents first, newer ones override.
-    const joins = Array.isArray(did.dids) ? did.dids.slice() : []
-    joins.sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+    // Get verification methods from blockchain
+    const verificationMethods = await blockchainService.getVerificationMethods(didValue)
 
-    const resolved: any = {
-      '@context': 'https://www.w3.org/ns/did/v1',
-      id: did.value,
-    }
-
-    for (const j of joins) {
-      const doc = j && j.didDocuments ? j.didDocuments : null
-      if (!doc) continue
-
-      // Copy known DID Document fields from stored DidDocument JSON columns into the resolved document.
-      // Later entries overwrite earlier values (to model off-chain updates applied in time order).
-      const fields = [
-        'alsoKnownAs',
-        'controller',
-        'verificationMethod',
-        'authentication',
-        'assertionMethod',
-        'keyAgreement',
-        'capabilityInvocation',
-        'capabilityDelegation',
-        'service',
-      ]
-
-      for (const f of fields) {
-        if (doc[f] !== undefined && doc[f] !== null) {
-          resolved[f] = doc[f]
-        }
+    // Build DID Document
+    const verificationMethodArray = verificationMethods.map(vm => {
+      const publicKeyJwk = JSON.parse(vm.public_key)
+      return {
+        id: `${didValue}#${vm.key_id}`,
+        type: vm.key_type,
+        controller: vm.controller || didValue,
+        publicKeyJwk,
       }
+    })
+
+    const resolved = {
+      '@context': 'https://www.w3.org/ns/did/v1',
+      id: didValue,
+      controller: didRecord.controller || didValue,
+      verificationMethod: verificationMethodArray,
+      authentication: verificationMethodArray.map(vm => vm.id),
+      assertionMethod: verificationMethodArray.map(vm => vm.id),
     }
 
     res.status(200).json(resolved)
   } catch (err) {
     console.error('Failed to resolve DID:', err)
-    res.status(500).json({ error: 'Failed to resolve DID' })
+    res.status(500).json({ error: 'Failed to resolve DID', details: err instanceof Error ? err.message : String(err) })
   }
 }
 

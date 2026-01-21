@@ -1,9 +1,9 @@
 // src/shared/index.ts
 import express from 'express'
-import { dbConnection } from '../db/index.js'
+import { initializeDatabases } from '../db/initialize.js'
 import { createParticipant, getParticipant, getAllParticipants,
         updateParticipant, deleteParticipant } from './routes/participantRoutes.js'
-import { createDid, getDid, getAllDids, resolveDid, updateDid, deleteDid } from './routes/didRoutes.js'
+import { createDidRouter } from './routes/didRouter.js'
 import { createDidDocument, getDidDocument, getAllDidDocuments,
         updateDidDocument, deleteDidDocument } from './routes/didDocumentRoutes.js'
 import { createDidDidDocument, getAllDidDidDocuments, getDidDidDocument,
@@ -19,12 +19,9 @@ app.get('/participants', getAllParticipants)
 app.patch('/participants/:id', updateParticipant)
 app.delete('/participants/:id', deleteParticipant)
 
-app.post('/dids', createDid)
-app.get('/dids/:id', getDid)
-app.get('/dids', getAllDids)
-app.patch('/dids/:id', updateDid)
-app.delete('/dids/:id', deleteDid)
-app.get('/dids/resolve/:id', resolveDid)
+
+// Use shared DID router
+app.use(createDidRouter())  
 
 app.post('/did-documents', createDidDocument)
 app.get('/did-documents/:id', getDidDocument)
@@ -38,14 +35,22 @@ app.get('/did-did-documents', getAllDidDidDocuments)
 app.patch('/did-did-documents/:id', updateDidDidDocument)
 app.delete('/did-did-documents/:id', deleteDidDidDocument)
 
-//Start the verifier server
-dbConnection.initialize()
-  .then(() => {
+// Initialize databases and start server
+async function startServer() {
+  try {
+    await initializeDatabases({
+      initializeBlockchain: true,
+      runBlockchainMigrations: true,
+    })
+
+    // Start the server
     app.listen(PORT, () => {
       console.log(`✅ Wallet API listening at http://localhost:${PORT}`)
-    });
-  })
-  .catch((err) => {
-    console.error('❌ Failed to initialize DB connection', err)
-    process.exit(1);
-  });
+    })
+  } catch (err) {
+    console.error('❌ Failed to start server', err)
+    process.exit(1)
+  }
+}
+
+startServer()

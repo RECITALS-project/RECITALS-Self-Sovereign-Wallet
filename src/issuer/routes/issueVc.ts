@@ -1,10 +1,12 @@
 import { Request, Response } from 'express'
 import { importJWK, SignJWT } from 'jose'
+import crypto from 'crypto'
 import { dbConnection } from '../../db/index.js'
 import { Participant } from '../../db/entities/Participant.js'
 import { Key } from '../../db/entities/Key.js'
 import { Did } from '../../db/entities/Did.js'
 import { SchemaValidator } from '../../services/schemaValidator.js'
+import { ensureDidRegisteredOnBlockchain } from '../../services/blockchain/registerExistingDid.js'
 
 export async function issueVcRoute(req: Request, res: Response): Promise<void> {
   const { type, subjectData, issuerAlias } = req.body
@@ -31,17 +33,49 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
       return
     }
 
-    // ✅ Find issuer's private key
-    const issuerDid = await dbConnection.getRepository(Did).findOneBy({ participant_id: issuer.id })
+    // ✅ Find issuer's DID (use proper relation query)
+    const didRepo = dbConnection.getRepository(Did)
+    const issuerDid = await didRepo.findOne({ 
+      where: { participant_id: { id: issuer.id } },
+      relations: ['participant_id']
+    })
+    
     if (!issuerDid) {
-      res.status(404).json({ error: 'Issuer DID not found' })
+      res.status(404).json({ error: 'Issuer DID not found. Please create a DID for the issuer first.' })
       return
     }
+
+    if (issuerDid.status !== 'active') {
+      res.status(400).json({ 
+        error: 'Issuer DID is not active',
+        did: issuerDid.value,
+        status: issuerDid.status
+      })
+      return
+    }
+
+    // ✅ Ensure issuer DID is registered on blockchain before issuing VC
+    try {
+      await ensureDidRegisteredOnBlockchain(issuerDid.value)
+      console.log(`✅ Issuer DID registered on blockchain: ${issuerDid.value}`)
+    } catch (err) {
+      console.error('Failed to ensure issuer DID registered on blockchain:', err)
+      res.status(500).json({ 
+        error: 'Failed to register issuer DID on blockchain',
+        details: err instanceof Error ? err.message : String(err)
+      })
+      return
+    }
+
     const issuerKey = await keyRepo.findOneBy({ did: issuerDid.value })
     if (!issuerKey) {
       res.status(404).json({ error: 'Issuer key not found' })
       return
     }
+
+    // ✅ Log for debugging
+    console.log(`📝 Issuer DID: ${issuerDid.value}`)
+    console.log(`📝 Subject DID (holder): ${subjectData.id}`)
 
     // ✅ STEP 1: VALIDATE AGAINST SCHEMA
     console.log(`📋 Validating credential against schema: ${type}`)
