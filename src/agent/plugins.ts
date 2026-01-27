@@ -5,9 +5,9 @@ import { DIDManager } from '@veramo/did-manager'
 import { DIDResolverPlugin } from '@veramo/did-resolver'
 import { CredentialPlugin } from '@veramo/credential-w3c'
 import { Resolver } from 'did-resolver'
-import { getRecitalsDidResolver } 
+import { getDidResolver } from '../resolver/didResolver.js'
 import { KeyStore, DIDStore, PrivateKeyStore, DataStore, DataStoreORM } from '@veramo/data-store'
-import { dbConnection } 
+import { dbConnection } from '../db/index.js'
 import 'dotenv/config'
 
 // Require KMS secret in production
@@ -23,24 +23,26 @@ if (process.env.NODE_ENV !== 'production' && kmsSecretKey === 'default_secret') 
 }
 
 const secretBox = new SecretBox(kmsSecretKey)
-// TODO: Replace local KMS with HSM/TEE-backed Key Management System in production
-// Private keys must never be exportable or accessible outside secure hardware
+
+const kms = {
+  local: new KeyManagementSystem(
+    new PrivateKeyStore(dbConnection, secretBox)
+  ),
+}
 
 
 export const agentPlugins = [
   new KeyManager({
     store: new KeyStore(dbConnection),
-    kms: {
-      local: new KeyManagementSystem(
-        new PrivateKeyStore(dbConnection, secretBox)
-      ),
-    },
+    kms,
   }),
   new DIDManager({
     store: new DIDStore(dbConnection),
-    defaultProvider: 'did:recitals',
+    defaultProvider: 'did:sideos',
     providers: {
-      'did:recitals': {
+      // DID creation is handled via custom routes, not through Veramo's DIDManager
+      // This provider is kept for compatibility but throws errors to prevent accidental use
+      'did:sideos': {
         createIdentifier: async () => {
           throw new Error('Use /create-did route for custom creation')
         },
@@ -67,7 +69,7 @@ export const agentPlugins = [
   }),
   new DIDResolverPlugin({
     resolver: new Resolver({
-      ...getRecitalsDidResolver(),
+      ...getDidResolver(),
     }),
   }),
   new CredentialPlugin(),

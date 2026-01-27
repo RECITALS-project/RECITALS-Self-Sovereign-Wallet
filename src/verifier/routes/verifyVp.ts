@@ -51,6 +51,26 @@ export async function verifyPresentationRoute(req: Request, res: Response): Prom
 
     // STEP 2: Verify VP signature cryptographically
     console.log('✅ Challenge valid, verifying VP signature...')
+
+    // DEBUG: Decode and inspect the VP
+    const vpPayload2: any = decodeJwt(verifiablePresentation)
+    console.log('VP Holder DID:', vpPayload2.holder)
+    console.log('VP Issuer:', vpPayload2.iss)
+
+    // Try to resolve holder DID manually (for debugging)
+    try {
+      const { getDidResolver } = await import('../../resolver/didResolver.js')
+      // Use sideos method (or recitals, both work since they share the same resolver logic)
+      const resolver = getDidResolver()['sideos'] || getDidResolver()['recitals']
+      if (resolver) {
+        const didDoc = await resolver(vpPayload2.holder)
+        console.log('✅ Holder DID resolved:', didDoc)
+      }
+    } catch (e) {
+      console.error('❌ Failed to resolve holder DID:', e)
+    }
+   
+
     const result = await agent.verifyPresentation({
       presentation: verifiablePresentation,
       challenge,

@@ -6,7 +6,10 @@
     "start:shared": "node --loader ts-node/esm src/shared/index.ts",
     "start:holder": "node --loader ts-node/esm src/holder/index.ts",
     "start:issuer": "node --loader ts-node/esm src/issuer/index.ts",
-    "start:verifier": "node --loader ts-node/esm src/verifier/index.ts"
+    "start:verifier": "node --loader ts-node/esm src/verifier/index.ts",
+    "migrate": "node --loader ts-node/esm src/db/runMigrations.ts",
+    "migrate:blockchain": "node --loader ts-node/esm src/db/runBlockchainMigrations.ts",
+    "reset:databases": "node --loader ts-node/esm scripts/reset-databases.ts"
   },
   "keywords": [],
   "author": "",
@@ -24,6 +27,7 @@
     "@veramo/did-resolver": "^6.0.0",
     "@veramo/key-manager": "^6.0.0",
     "@veramo/kms-local": "^6.0.0",
+    "@noble/curves": "^1.9.1",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "axios": "^1.9.0",
@@ -34,7 +38,6 @@
     "node-fetch": "^3.3.2",
     "reflect-metadata": "^0.2.2",
     "sqlite3": "^5.1.7",
-    "typeorm": "^0.3.27",
     "uuid": "^11.1.0"
   },
   "devDependencies": {
@@ -42,6 +45,8 @@
     "@types/node": "^22.15.24",
     "@types/uuid": "^10.0.0",
     "ts-node": "^10.9.2",
-    "typescript": "^5.8.3"
+    "typeorm": "^0.3.28",
+    "typeorm-ts-node-esm": "^0.3.20",
+    "typescript": "^5.9.3"
   }
 }

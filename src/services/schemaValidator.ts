@@ -36,7 +36,10 @@ export class SchemaValidator {
       }
 
       const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'))
-      const validate = ajv.compile(schema)
+      let validate = ajv.getSchema(schema.$id)
+      if (!validate) {
+        validate = ajv.compile(schema)
+      }
       const isValid = validate(credentialData)
 
       if (!isValid) {

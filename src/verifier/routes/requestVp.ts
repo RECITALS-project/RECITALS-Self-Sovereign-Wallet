@@ -1,7 +1,6 @@
 import { Request, Response } from 'express'
-import { randomBytes } from 'crypto'
+import { randomBytes, randomUUID } from 'crypto'
 import fs from 'fs'
-import crypto from 'crypto'
 import path from 'path'
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
@@ -63,7 +62,7 @@ export async function requestPresentationRoute(req: Request, res: Response): Pro
     // Generate challenge for replay attack prevention
     const challenge = randomBytes(32).toString('hex')
     const domain = 'verifier.recitals.local'
-    const requestId = crypto.randomUUID()
+    const requestId = randomUUID()
 
     // ✅ SAVE CHALLENGE WITH DIF PE DEFINITION
     try {

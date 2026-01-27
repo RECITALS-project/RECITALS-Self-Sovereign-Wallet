@@ -1,5 +1,5 @@
 import { createAgent } from '@veramo/core'
-import { agentPlugins } from './plugins'
+import { agentPlugins } from './plugins.js'
 import {
   IDIDManager,
   IKeyManager,

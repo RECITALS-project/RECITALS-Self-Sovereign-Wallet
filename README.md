@@ -20,10 +20,19 @@ npm install
 ```
 
 ### 2. Create database tables
+
+**Application database:**
 ```bash
-npx typeorm-ts-node-commonjs migration:run
-#In case of error
-npx typeorm-ts-node-commonjs migration:run -d ./src/db/index.ts
+npm run migrate
+```
+
+**Blockchain database:**
+```bash
+# Option 1: Run migrations manually
+npm run migrate:blockchain
+
+# Option 2: Migrations run automatically when starting the shared service
+# (see step 3 below)
 ```
 
 ### 3. Start APIs
@@ -47,70 +56,133 @@ This design prepares the wallet for future integration with **HSM or TEE-backed 
 allowing signing operations without direct access to private key material.
 
 
+
 ## Usage Flow
 
-### 1. Create a DID for holder, verifier and issuer
+### 1. Create participants first, then DIDs
 
+**Create participants:**
 ```bash
-curl -X POST http://localhost:3000/create-did -H "Content-Type: application/json"   -d '{"alias": "my-holder-alias"}'
-curl -X POST http://localhost:3001/create-did -H "Content-Type: application/json"   -d '{"alias": "my-verifier-alias"}'
-curl -X POST http://localhost:3002/create-did -H "Content-Type: application/json"   -d '{"alias": "my-issuer-alias"}'
+# Holder
+curl -X POST http://localhost:3000/participants \
+  -H "Content-Type: application/json" \
+  -d '{"title": "My Holder", "role": "holder"}'
+
+# Issuer
+curl -X POST http://localhost:3000/participants \
+  -H "Content-Type: application/json" \
+  -d '{"title": "My Issuer", "role": "issuer"}'
+
+# Verifier
+curl -X POST http://localhost:3000/participants \
+  -H "Content-Type: application/json" \
+  -d '{"title": "My Verifier", "role": "verifier"}'
+```
+
+**Create DIDs for each participant:**
+```bash
+# Holder DID (on holder service - port 3001)
+curl -X POST http://localhost:3001/dids \
+  -H "Content-Type: application/json" \
+  -d '{"participantTitle": "My Holder"}'
+
+# Issuer DID (on issuer service - port 3002)
+curl -X POST http://localhost:3002/dids \
+  -H "Content-Type: application/json" \
+  -d '{"participantTitle": "My Issuer"}'
+
+# Verifier DID (on verifier service - port 3003)
+curl -X POST http://localhost:3003/dids \
+  -H "Content-Type: application/json" \
+  -d '{"participantTitle": "My Verifier"}'
 ```
 
 ---
 
-### 2. Test a VC Request to the issuer (Medical Licence)
+### 2. Test a VC Request to the issuer (Medical License)
 
 ```bash
-curl -X POST http://localhost:3000/request-vc \
+curl -X POST http://localhost:3001/request-vc \
   -H "Content-Type: application/json" \
   -d '{
-    "type": "MedicalLicense",
+    "type": "MedicalLicenseCredential",
     "subjectData": {
+      "id": "did:sideos:...",
       "name": "Alice Test",
-      "role": "Medical Assistant",
-      "licenseId": "MED123456"
+      "license": {
+        "licenseNumber": "GR-2024-12345",
+        "status": "active",
+        "issueDate": "2024-01-15",
+        "expiryDate": "2025-01-15",
+        "specialization": "General Practice"
+      }
     },
-    "issuerAlias": "my-issuer-alias"
+    "issuerAlias": "My Issuer"
   }'
 ```
+
+**Note:** Replace `"id": "did:sideos:..."` with the actual holder DID from step 1.
 ---
 
 ### 3. List all VCs
 
 ```bash
-curl http://localhost:3000/list-vcs 
+curl http://localhost:3001/list-vcs 
 ```
 ---
 
 ### 4. Request a Presentation Challenge from the Verifier
 
 ```bash
-curl -X POST http://localhost:3001/request-vp -H "Content-Type: application/json" -d '{"requestedType":"MedicalLicense"}'
+curl -X POST http://localhost:3003/request \
+  -H "Content-Type: application/json" \
+  -d '{"policyName": "medicalLicensure"}'
 ```
+
+**Response will include:**
+- `challenge`: Nonce for replay attack prevention
+- `domain`: Domain for the presentation
+- `presentation_definition`: DIF Presentation Exchange definition
+- `requestId`: Unique request identifier
 ---
 
 ### 5. Present Credentials to the Verifier
 
 ```bash
-curl -X POST http://localhost:3000/present-vc -H "Content-Type: application/json" -d '{
-"nonce": "<nonce-from-verifier>",
-"domain": "<domain-from-verifier>",
-"type":"MedicalLicense" 
-}'
+curl -X POST http://localhost:3001/present-vc \
+  -H "Content-Type: application/json" \
+  -d '{
+    "challenge": "<challenge-from-step-4>",
+    "domain": "<domain-from-step-4>",
+    "vcIds": ["<vc-id-from-list-vcs>"]
+  }'
 ```
+
+**Note:** Get the VC ID from the `list-vcs` response in step 3.
 ---
 
 ### 6. Verify the Verifiable Presentation
 
 ```bash
-curl -X POST http://localhost:3001/verify-vp
--H "Content-Type: application/json"
--d '{
-"verifiablePresentation": "<VP JWT from holder>",
-"nonce": "<from step 4>",
-"domain": "<from step 4>"
-}'
+curl -X POST http://localhost:3003/verify \
+  -H "Content-Type: application/json" \
+  -d '{
+    "verifiablePresentation": "<VP JWT from step 5>",
+    "challenge": "<challenge-from-step-4>",
+    "domain": "<domain-from-step-4>"
+  }'
+```
+
+**Expected response:**
+```json
+{
+  "message": "✅ Verifiable Presentation is valid",
+  "result": {
+    "verified": true,
+    "schemaValidated": true,
+    "challengeUsed": true
+  }
+}
 ```
 ---
 
@@ -119,3 +191,7 @@ curl -X POST http://localhost:3001/verify-vp
 - [ ] Update `/list-vcs` to include the `jti` field in every credential summary  
 - [ ] Refactor `/present-vc` to accept a list of `jti` for user-driven selective disclosure  
 - [ ] Fix `/delete-vc` to delete VCs based on their `jti`.
+
+## Documentation
+
+For detailed workflow and testing instructions, see [WALLET_WORKFLOW.md](./WALLET_WORKFLOW.md)
