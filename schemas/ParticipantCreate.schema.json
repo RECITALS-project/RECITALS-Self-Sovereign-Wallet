@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recitals.local/schemas/ParticipantCreate.schema.json",
+  "title": "ParticipantCreate",
+  "description": "Request body for POST /participants (Shared service)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "role"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Participant display name"
+    },
+    "role": {
+      "type": "string",
+      "enum": ["issuer", "holder", "verifier"],
+      "description": "Participant role"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recitals.local/schemas/IssueVcRequest.schema.json",
+  "title": "IssueVcRequest",
+  "description": "Request body for POST /issue-vc (Issuer service)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "subjectData", "issuerAlias"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "description": "Credential type name (e.g. MedicalLicenseCredential)"
+    },
+    "subjectData": {
+      "type": "object",
+      "description": "CredentialSubject data; must include \"id\" holder DID"
+    },
+    "issuerAlias": {
+      "type": "string",
+      "description": "Participant title for issuer (role=\"issuer\")"
+    }
+  }
+}

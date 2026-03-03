@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recitals.local/schemas/DidUpdate.schema.json",
+  "title": "DidUpdate",
+  "description": "Request body for PATCH /dids/{id} (Shared service)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "value": {
+      "type": "string",
+      "description": "DID value"
+    },
+    "participant_id": {
+      "type": "integer",
+      "description": "Linked participant ID"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "deactivated"],
+      "description": "DID status"
+    }
+  }
+}

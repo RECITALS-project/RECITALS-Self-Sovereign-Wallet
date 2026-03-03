@@ -31,7 +31,7 @@ export const dbConnection = new DataSource({
     VerifiableCredential,
     PresentationChallenge,
   ]) as Array<string | Function>,
-  migrations: [__dirname + '/../migrations/*.{ts,js}', ...veramoMigrations],
+  migrations: [__dirname + '/migrations/*.{ts,js}', ...veramoMigrations],
 })
 
 // Blockchain simulation database (public, immutable DID records)
@@ -43,6 +43,6 @@ export const blockchainDbConnection = new DataSource({
     DidRecord,
     VerificationMethod,
   ],
-  migrations: [__dirname + '/../migrations/blockchain/*.{ts,js}'],
+  migrations: [__dirname + '/migrations/blockchain/*.{ts,js}'],
   logging: false,
 })

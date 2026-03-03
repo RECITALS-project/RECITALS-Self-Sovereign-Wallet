@@ -1,4 +1,5 @@
 import { agent } from '../agent/index.js'
+import { getSigner } from '../security/signers/getSigner.js'
 
 type JwtHeader = {
   alg: string
@@ -20,11 +21,8 @@ export async function signJwt(
   const encodedPayload = base64UrlEncode(JSON.stringify(payload))
   const signingInput = `${encodedHeader}.${encodedPayload}`
 
-  const signature = await agent.keyManagerSign({
-    keyRef,
-    data: signingInput,
-    algorithm: header.alg,
-  })
+  const signer = getSigner(agent, keyRef)
+  const signature = await signer.sign(signingInput)
 
   return `${signingInput}.${signature}`
 }

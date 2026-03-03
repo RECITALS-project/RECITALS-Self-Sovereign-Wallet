@@ -34,23 +34,10 @@ export async function ensureDidRegisteredOnBlockchain(didValue: string): Promise
     let keyId = 'key-1'
 
     if (keyRecord.public_jwk) {
-      publicJwk = JSON.parse(keyRecord.public_jwk)
-      if (publicJwk.kid) {
-        keyId = publicJwk.kid
-      }
-    } else if (keyRecord.private_jwk) {
-      // Legacy fallback for older keys stored as private JWK
-      const privateJwk = JSON.parse(keyRecord.private_jwk)
-      publicJwk = {
-        kty: privateJwk.kty,
-        crv: privateJwk.crv,
-        x: privateJwk.x,
-        y: privateJwk.y,
-        alg: privateJwk.alg || 'ES256',
-        use: privateJwk.use || 'sig',
-      }
-      if (privateJwk.kid) {
-        keyId = privateJwk.kid
+      const parsedPublicJwk = JSON.parse(keyRecord.public_jwk) as Record<string, string>
+      publicJwk = parsedPublicJwk
+      if (parsedPublicJwk.kid) {
+        keyId = parsedPublicJwk.kid
       }
     }
 

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recitals.local/schemas/ParticipantUpdate.schema.json",
+  "title": "ParticipantUpdate",
+  "description": "Request body for PATCH /participants/{id} (Shared service)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Participant display name"
+    },
+    "role": {
+      "type": "string",
+      "enum": ["issuer", "holder", "verifier"],
+      "description": "Participant role"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recitals.local/schemas/RequestVcRequest.schema.json",
+  "title": "RequestVcRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "subjectData", "issuerAlias"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "description": "Credential type name (e.g. MedicalLicenseCredential)"
+    },
+    "subjectData": {
+      "type": "object",
+      "description": "CredentialSubject data; id is overridden with the holder DID"
+    },
+    "issuerAlias": {
+      "type": "string",
+      "description": "Participant title for issuer (role = \"issuer\")"
+    }
+  }
+}

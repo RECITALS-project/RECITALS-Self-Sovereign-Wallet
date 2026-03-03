@@ -1,5 +1,4 @@
 import { Request, Response } from 'express'
-import { importJWK, SignJWT } from 'jose'
 import crypto from 'crypto'
 import { dbConnection } from '../../db/index.js'
 import { Participant } from '../../db/entities/Participant.js'
@@ -130,20 +129,12 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
       kid: `${issuerDid.value}#key-1`,
     }
 
-    let jwt: string
-    if (issuerKey.key_ref) {
-      jwt = await signJwt(jwtPayload, jwtHeader, issuerKey.key_ref)
-    } else if (issuerKey.private_jwk) {
-      // Legacy fallback for existing keys stored as JWK
-      const privateJwk = JSON.parse(issuerKey.private_jwk)
-      const privateKey = await importJWK(privateJwk, 'ES256')
-      jwt = await new SignJWT(jwtPayload)
-        .setProtectedHeader(jwtHeader)
-        .sign(privateKey)
-    } else {
-      res.status(500).json({ error: 'Issuer key not available for signing' })
+    if (!issuerKey.key_ref) {
+      res.status(500).json({ error: 'Issuer key reference not available for signing' })
       return
     }
+
+    const jwt = await signJwt(jwtPayload, jwtHeader, issuerKey.key_ref)
 
     console.log(`✅ Credential issued successfully with schema validation`)
 

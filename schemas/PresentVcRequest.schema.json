@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recitals.local/schemas/PresentVcRequest.schema.json",
+  "title": "PresentVcRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["challenge", "domain", "vcIds"],
+  "properties": {
+    "challenge": {
+      "type": "string"
+    },
+    "domain": {
+      "type": "string"
+    },
+    "vcIds": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1
+    }
+  }
+}

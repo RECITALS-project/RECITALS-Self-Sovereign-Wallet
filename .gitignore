@@ -11,3 +11,8 @@ __pycache__/
 
 veramo.sqlite
 node_modules
+
+# Vitest
+.vitest
+coverage
+reports/

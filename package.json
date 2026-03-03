@@ -9,7 +9,14 @@
     "start:verifier": "node --loader ts-node/esm src/verifier/index.ts",
     "migrate": "node --loader ts-node/esm src/db/runMigrations.ts",
     "migrate:blockchain": "node --loader ts-node/esm src/db/runBlockchainMigrations.ts",
-    "reset:databases": "node --loader ts-node/esm scripts/reset-databases.ts"
+    "reset:databases": "node --loader ts-node/esm scripts/reset-databases.ts",
+    "kpi:seed": "node --loader ts-node/esm src/scripts/generate-kpi-data.ts",
+    "kpi:security": "node --loader ts-node/esm src/scripts/kpi-security-test.ts",
+    "kpi:compliance": "node --loader ts-node/esm src/scripts/kpi-compliance-test.ts",
+    "test": "npx vitest run",
+    "test:watch": "npx vitest",
+    "test:phase1": "node --loader ts-node/esm src/scripts/test-phase1.ts",
+    "test:simple": "node --loader ts-node/esm src/scripts/test-simple.ts"
   },
   "keywords": [],
   "author": "",
@@ -47,6 +54,7 @@
     "ts-node": "^10.9.2",
     "typeorm": "^0.3.28",
     "typeorm-ts-node-esm": "^0.3.20",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.0"
   }
 }

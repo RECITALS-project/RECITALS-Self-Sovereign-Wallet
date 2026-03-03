@@ -1,0 +1,1001 @@
+openapi: 3.0.3
+info:
+  title: RECITALS Veramo Services API
+  version: 1.0.0
+  description: |
+    REST APIs for the RECITALS SSW Veramo-based services:
+    - Shared service (participants, DIDs, DID documents)
+    - Holder wallet service
+    - Issuer service
+    - Verifier service
+
+servers:
+  - url: http://localhost:3000
+    description: Shared service (participants & DIDs)
+  - url: http://localhost:3001
+    description: Holder wallet service
+  - url: http://localhost:3002
+    description: Issuer service
+  - url: http://localhost:3003
+    description: Verifier service
+
+paths:
+  /participants:
+    post:
+      summary: Create participant
+      tags: [Shared]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipantCreate'
+      responses:
+        '201':
+          description: Participant created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Participant'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      summary: List participants
+      tags: [Shared]
+      responses:
+        '200':
+          description: List of participants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Participant'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /participants/{id}:
+    get:
+      summary: Get participant by ID
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Participant found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Participant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      summary: Update participant
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipantUpdate'
+      responses:
+        '200':
+          description: Participant updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Participant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      summary: Delete participant
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Participant deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /dids:
+    get:
+      summary: List DIDs
+      tags: [Shared]
+      responses:
+        '200':
+          description: List of DIDs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Did'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      summary: Create DID for a participant
+      tags: [Shared]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDidRequest'
+      responses:
+        '201':
+          description: DID created and registered on blockchain
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Did'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /dids/from-public-key:
+    post:
+      summary: Create DID from client-managed public JWK (device-held key)
+      tags: [Shared]
+      description: |
+        Create and register a DID on the blockchain using a public JWK provided by the client.
+        The private key stays on the device (HSM / TEE / WebCrypto); the server only stores
+        the public JWK and DID metadata.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDidFromPublicKeyRequest'
+      responses:
+        '201':
+          description: DID created and registered on blockchain
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Did'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /dids/id/{id}:
+    get:
+      summary: Get DID by numeric ID
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: DID record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Did'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /dids/{didValue}:
+    get:
+      summary: Get DID public data by DID value
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: didValue
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: DID public data and verification methods
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DidPublicData'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /dids/resolve/{id}:
+    get:
+      summary: Resolve DID into DID Document
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: DID string (e.g., did:sideos:...)
+      responses:
+        '200':
+          description: Resolved DID Document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DidDocumentResolved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /dids/{id}:
+    patch:
+      summary: Update DID record
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DidUpdate'
+      responses:
+        '200':
+          description: Updated DID record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Did'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      summary: Deactivate DID
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: DID deactivated
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /did-documents:
+    post:
+      summary: Create DID Document template
+      tags: [Shared]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DidDocument'
+      responses:
+        '201':
+          description: DID Document created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DidDocument'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      summary: List DID Documents
+      tags: [Shared]
+      responses:
+        '200':
+          description: List of DID Documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DidDocument'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /did-documents/{id}:
+    get:
+      summary: Get DID Document by ID
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: DID Document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DidDocument'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      summary: Update DID Document
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DidDocument'
+      responses:
+        '200':
+          description: Updated DID Document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DidDocument'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      summary: Delete DID Document
+      tags: [Shared]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: DID Document deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /request-vc:
+    post:
+      summary: Holder requests a Verifiable Credential from an issuer
+      tags: [Holder]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestVcRequest'
+      responses:
+        '201':
+          description: Verifiable Credential issued and stored in wallet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestVcResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /list-vcs:
+    get:
+      summary: List Verifiable Credentials stored in wallet
+      tags: [Holder]
+      responses:
+        '200':
+          description: List of VCs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListVcsResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      summary: List VCs with optional DIF PE-style query
+      tags: [Holder]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  description: DIF Presentation Exchange-style query by example
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Filtered list of VCs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListVcsResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /present-vc:
+    post:
+      summary: Create verifiable presentation from selected VCs (legacy, server-side signing)
+      description: |
+        Server signs the VP using the holder key stored in the backend.
+        For the standard self-sovereign flow (key on device), use POST /submit-vp instead.
+      tags: [Holder]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresentVcRequest'
+      responses:
+        '200':
+          description: Verifiable Presentation JWT created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresentVcResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          description: VCs not owned by holder
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /submit-vp:
+    post:
+      summary: Submit a client-signed Verifiable Presentation (recommended)
+      description: |
+        Accept a pre-signed VP JWT from the client. The holder key stays on the device
+        (DeviceKeySigner / WebCryptoSigner); the backend does not sign. See docs/CROSS_PLATFORM_WALLET_KEYS.md.
+      tags: [Holder]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitVpRequest'
+      responses:
+        '200':
+          description: VP accepted; same JWT echoed back
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitVpResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /delete-vc:
+    delete:
+      summary: Delete VC records from holder wallet
+      tags: [Holder]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteVcRequest'
+      responses:
+        '200':
+          description: VCs deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteVcResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /issue-vc:
+    post:
+      summary: Issue a Verifiable Credential as JWT
+      tags: [Issuer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueVcRequest'
+      responses:
+        '201':
+          description: Credential issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueVcResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /request:
+    post:
+      summary: Create a presentation request / challenge
+      tags: [Verifier]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresentationRequest'
+      responses:
+        '200':
+          description: Presentation request created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresentationRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /verify:
+    post:
+      summary: Verify a verifiable presentation and embedded credentials
+      tags: [Verifier]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyPresentationRequest'
+      responses:
+        '200':
+          description: Presentation verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyPresentationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Challenge invalid, replay, or signature failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  schemas:
+    Participant:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        role:
+          type: string
+          enum: [issuer, holder, verifier]
+    ParticipantCreate:
+      type: object
+      required: [title, role]
+      properties:
+        title:
+          type: string
+        role:
+          type: string
+          enum: [issuer, holder, verifier]
+    ParticipantUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        role:
+          type: string
+          enum: [issuer, holder, verifier]
+    Did:
+      type: object
+      properties:
+        id:
+          type: integer
+        value:
+          type: string
+        status:
+          type: string
+          enum: [active, deactivated]
+        participant_id:
+          type: object
+          description: Linked participant object
+    CreateDidRequest:
+      type: object
+      required: [participantTitle]
+      properties:
+        participantTitle:
+          type: string
+        controller:
+          type: string
+          nullable: true
+          description: Optional controller identifier
+    CreateDidFromPublicKeyRequest:
+      type: object
+      required: [participantTitle, publicJwk]
+      properties:
+        participantTitle:
+          type: string
+        publicJwk:
+          type: object
+          description: EC P-256 public JWK for the holder's device key
+          properties:
+            kty:
+              type: string
+              example: EC
+            crv:
+              type: string
+              example: P-256
+            x:
+              type: string
+              description: Base64url-encoded X coordinate
+            y:
+              type: string
+              description: Base64url-encoded Y coordinate
+            alg:
+              type: string
+              example: ES256
+            use:
+              type: string
+              example: sig
+            kid:
+              type: string
+              example: key-1
+        controller:
+          type: string
+          nullable: true
+          description: Optional controller identifier
+    DidUpdate:
+      type: object
+      properties:
+        value:
+          type: string
+        participant_id:
+          type: integer
+        status:
+          type: string
+          enum: [active, deactivated]
+    DidPublicData:
+      type: object
+      properties:
+        did:
+          type: string
+        controller:
+          type: string
+        publicKeyJwk:
+          type: object
+        verificationMethods:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              type:
+                type: string
+              publicKeyJwk:
+                type: object
+    DidDocumentResolved:
+      type: object
+      description: Simplified DID Document resolved from blockchain
+      properties:
+        '@context':
+          type: string
+        id:
+          type: string
+        controller:
+          type: string
+        verificationMethod:
+          type: array
+          items:
+            type: object
+        authentication:
+          type: array
+          items:
+            type: string
+        assertionMethod:
+          type: array
+          items:
+            type: string
+    DidDocument:
+      type: object
+      description: Application-level DID Document template stored in DB
+      properties:
+        id:
+          type: integer
+        alsoKnownAs:
+          type: object
+        controller:
+          type: object
+        verificationMethod:
+          type: object
+        authentication:
+          type: object
+        assertionMethod:
+          type: object
+        keyAgreement:
+          type: object
+        capabilityInvocation:
+          type: object
+        capabilityDelegation:
+          type: object
+        service:
+          type: object
+    IssueVcRequest:
+      type: object
+      required: [type, subjectData, issuerAlias]
+      properties:
+        type:
+          type: string
+          description: Credential type name (e.g. MedicalLicenseCredential)
+        subjectData:
+          type: object
+          description: CredentialSubject data; must include "id" holder DID
+        issuerAlias:
+          type: string
+          description: Participant title for issuer (role="issuer")
+    IssueVcResponse:
+      type: object
+      properties:
+        verifiableCredential:
+          type: string
+          description: VC as ES256-signed JWT
+        message:
+          type: string
+        schemaValidated:
+          type: boolean
+        schemaUrl:
+          type: string
+        type:
+          type: string
+        issuer:
+          type: string
+        holder:
+          type: string
+    RequestVcRequest:
+      type: object
+      required: [type, subjectData, issuerAlias]
+      properties:
+        type:
+          type: string
+        subjectData:
+          type: object
+          description: CredentialSubject data; id is overridden with holder DID
+        issuerAlias:
+          type: string
+    RequestVcResponse:
+      type: object
+      properties:
+        verifiableCredential:
+          type: string
+          description: VC JWT stored in wallet
+    ListVcsResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+        credentials:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              type:
+                type: string
+              issuer:
+                type: string
+              subject:
+                type: string
+              created_at:
+                type: string
+                format: date-time
+              jti:
+                type: string
+                nullable: true
+              vcData:
+                type: object
+                description: Decoded VC structure or error info
+    PresentVcRequest:
+      type: object
+      required: [challenge, domain, vcIds]
+      properties:
+        challenge:
+          type: string
+        domain:
+          type: string
+        vcIds:
+          type: array
+          items:
+            type: integer
+    PresentVcResponse:
+      type: object
+      properties:
+        verifiablePresentation:
+          type: string
+          description: VP as ES256-signed JWT
+    SubmitVpRequest:
+      type: object
+      required: [verifiablePresentation]
+      description: Client-signed VP (key on device; no server-side signing)
+      properties:
+        verifiablePresentation:
+          type: string
+          description: Pre-signed VP JWT from the wallet client
+    SubmitVpResponse:
+      type: object
+      properties:
+        verifiablePresentation:
+          type: string
+          description: Same VP JWT (echoed back)
+    DeleteVcRequest:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+    DeleteVcResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        deletedIds:
+          type: array
+          items:
+            type: integer
+        ignoredIds:
+          type: array
+          items:
+            type: integer
+    PresentationRequest:
+      type: object
+      required: [policyName]
+      properties:
+        policyName:
+          type: string
+          description: >
+            Policy identifier mapped to a DIF Presentation Exchange definition
+            (e.g. "medicalLicensure", "ageVerification").
+    PresentationRequestResponse:
+      type: object
+      properties:
+        challenge:
+          type: string
+        domain:
+          type: string
+        presentation_definition:
+          type: object
+        requestId:
+          type: string
+          format: uuid
+        version:
+          type: string
+        format:
+          type: string
+    VerifyPresentationRequest:
+      type: object
+      required: [verifiablePresentation, challenge, domain]
+      properties:
+        verifiablePresentation:
+          type: string
+          description: VP JWT from holder
+        challenge:
+          type: string
+        domain:
+          type: string
+    VerifyPresentationResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        result:
+          type: object
+          description: Underlying agent verification result with flags
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        details:
+          type: string
+          nullable: true
+
+  responses:
+    BadRequest:
+      description: Invalid input provided
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+

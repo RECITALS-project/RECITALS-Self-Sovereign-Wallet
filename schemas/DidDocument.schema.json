@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recitals.local/schemas/DidDocument.schema.json",
+  "title": "DidDocument",
+  "description": "Request body for POST /did-documents and PATCH /did-documents/{id} (Shared service). Application-level DID Document template stored in DB.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "id": {
+      "type": "integer",
+      "description": "Record ID (optional on create; used on update)"
+    },
+    "alsoKnownAs": {
+      "type": "object",
+      "description": "Also known as identifiers"
+    },
+    "controller": {
+      "type": "object",
+      "description": "Controller"
+    },
+    "verificationMethod": {
+      "type": "object",
+      "description": "Verification methods"
+    },
+    "authentication": {
+      "type": "object",
+      "description": "Authentication"
+    },
+    "assertionMethod": {
+      "type": "object",
+      "description": "Assertion method"
+    },
+    "keyAgreement": {
+      "type": "object",
+      "description": "Key agreement"
+    },
+    "capabilityInvocation": {
+      "type": "object",
+      "description": "Capability invocation"
+    },
+    "capabilityDelegation": {
+      "type": "object",
+      "description": "Capability delegation"
+    },
+    "service": {
+      "type": "object",
+      "description": "Service endpoints"
+    }
+  }
+}

@@ -6,7 +6,6 @@ import { Participant }  from '../../db/entities/Participant.js'
 import { DidKey } from '../../db/entities/Key.js' 
 import { Did } from '../../db/entities/Did.js'  
 import { In } from 'typeorm'
-import { SignJWT, importJWK } from 'jose'
 import { ensureDidRegisteredOnBlockchain } from '../../services/blockchain/registerExistingDid.js'
 import { signJwt } from '../../services/jwtSigner.js'
 
@@ -72,6 +71,7 @@ export async function presentVcRoute(req: Request, res: Response): Promise<void>
       res.status(403).json({ error: 'Cannot present VCs not owned by this holder' })
       return
     }
+
     
     const now = Math.floor(Date.now() / 1000)
     const vpPayload = {
@@ -95,20 +95,12 @@ export async function presentVcRoute(req: Request, res: Response): Promise<void>
       kid: `${did.value}#key-1`,
     }
 
-    let vpJwt: string
-    if (keyRecord.key_ref) {
-      vpJwt = await signJwt(vpPayload, vpHeader, keyRecord.key_ref)
-    } else if (keyRecord.private_jwk) {
-      // Legacy fallback for existing keys stored as JWK
-      const holderPrivateJwk = JSON.parse(keyRecord.private_jwk)
-      const signingKey = await importJWK(holderPrivateJwk, 'ES256')
-      vpJwt = await new SignJWT(vpPayload)
-        .setProtectedHeader(vpHeader)
-        .sign(signingKey)
-    } else {
-      res.status(500).json({ error: 'Holder key not available for signing' })
+    if (!keyRecord.key_ref) {
+      res.status(500).json({ error: 'Holder key reference not available for signing' })
       return
     }
+
+    const vpJwt = await signJwt(vpPayload, vpHeader, keyRecord.key_ref)
 
 
     // Return the presentation

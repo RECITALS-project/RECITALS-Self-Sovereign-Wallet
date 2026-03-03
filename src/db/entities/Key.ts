@@ -9,9 +9,6 @@ export class DidKey {
   did!: string
 
   @Column('text', { nullable: true })
-  private_jwk?: string | null
-
-  @Column('text', { nullable: true })
   key_ref?: string | null
 
   @Column('text', { nullable: true })
