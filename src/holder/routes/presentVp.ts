@@ -3,11 +3,11 @@ import crypto from 'crypto'
 import { dbConnection } from '../../db/index.js'
 import { VerifiableCredential } from '../../db/entities/VerifiableCredential.js'
 import { Participant }  from '../../db/entities/Participant.js'
-import { Key } from '../../db/entities/Key.js' 
+import { DidKey } from '../../db/entities/Key.js' 
 import { Did } from '../../db/entities/Did.js'  
 import { In } from 'typeorm'
-import { SignJWT, importJWK } from 'jose'
 import { ensureDidRegisteredOnBlockchain } from '../../services/blockchain/registerExistingDid.js'
+import { signJwt } from '../../services/jwtSigner.js'
 
 export async function presentVcRoute(req: Request, res: Response): Promise<void> {
   try {
@@ -30,7 +30,7 @@ export async function presentVcRoute(req: Request, res: Response): Promise<void>
     }
 
     // Load holder's private key
-    const keyRepo = dbConnection.getRepository(Key)  
+    const keyRepo = dbConnection.getRepository(DidKey)  
     const didRepo = dbConnection.getRepository(Did)  
     const did = await didRepo.findOneBy({ participant_id: holder!.id })
     if (!did) {
@@ -71,34 +71,36 @@ export async function presentVcRoute(req: Request, res: Response): Promise<void>
       res.status(403).json({ error: 'Cannot present VCs not owned by this holder' })
       return
     }
+
     
-    // Parse JWK from DB
-    const holderPrivateJwk = JSON.parse(keyRecord!.private_jwk)
-
-    // Convert to a CryptoKey
-    const signingKey = await importJWK(holderPrivateJwk, 'ES256')
-
-    // Sign the VP JWT - FLAT structure, not nested!
-    const vpJwt = await new SignJWT({
-      holder: did.value,           // ← ADD THIS
+    const now = Math.floor(Date.now() / 1000)
+    const vpPayload = {
+      holder: did.value,
       vp: {
         '@context': ['https://www.w3.org/2018/credentials/v1'],
         type: 'VerifiablePresentation',
         verifiableCredential: selectedVcs.map(vc => vc.jwt),
       },
-      nonce: challenge              // ← KEEP THIS
-    })
-      .setProtectedHeader({
-        alg: 'ES256',
-        typ: 'JWT',
-        kid: `${did.value}#key-1`
-      })
-      .setIssuer(did.value)
-      .setAudience(domain)
-      .setIssuedAt()
-      .setExpirationTime('5m')
-      .setJti(crypto.randomUUID())
-      .sign(signingKey)
+      nonce: challenge,
+      iss: did.value,
+      aud: domain,
+      iat: now,
+      exp: now + 5 * 60,
+      jti: crypto.randomUUID(),
+    }
+
+    const vpHeader = {
+      alg: 'ES256',
+      typ: 'JWT',
+      kid: `${did.value}#key-1`,
+    }
+
+    if (!keyRecord.key_ref) {
+      res.status(500).json({ error: 'Holder key reference not available for signing' })
+      return
+    }
+
+    const vpJwt = await signJwt(vpPayload, vpHeader, keyRecord.key_ref)
 
 
     // Return the presentation

@@ -1,12 +1,12 @@
 import { Request, Response } from 'express'
-import { importJWK, SignJWT } from 'jose'
 import crypto from 'crypto'
 import { dbConnection } from '../../db/index.js'
 import { Participant } from '../../db/entities/Participant.js'
-import { Key } from '../../db/entities/Key.js'
+import { DidKey } from '../../db/entities/Key.js'
 import { Did } from '../../db/entities/Did.js'
 import { SchemaValidator } from '../../services/schemaValidator.js'
 import { ensureDidRegisteredOnBlockchain } from '../../services/blockchain/registerExistingDid.js'
+import { signJwt } from '../../services/jwtSigner.js'
 
 export async function issueVcRoute(req: Request, res: Response): Promise<void> {
   const { type, subjectData, issuerAlias } = req.body
@@ -24,7 +24,7 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
   console.log(type, subjectData, issuerAlias)
   try {
     const participantRepo = dbConnection.getRepository(Participant)
-    const keyRepo = dbConnection.getRepository(Key)
+    const keyRepo = dbConnection.getRepository(DidKey)
 
     // ✅ Find issuer
     const issuer = await participantRepo.findOneBy({ title: issuerAlias, role: 'issuer' })
@@ -120,19 +120,21 @@ export async function issueVcRoute(req: Request, res: Response): Promise<void> {
       vc: credentialPayload
     }
 
-    // ✅ STEP 4: SIGN WITH ISSUER'S PRIVATE KEY
+    // ✅ STEP 4: SIGN WITH ISSUER'S KEY (prefer KMS-backed key)
     console.log(`🔐 Signing credential with key from issuer: ${issuerAlias}`)
     
-    const privateJwk = JSON.parse(issuerKey.private_jwk)
-    const privateKey = await importJWK(privateJwk, 'ES256')
+    const jwtHeader = {
+      alg: 'ES256',
+      typ: 'JWT',
+      kid: `${issuerDid.value}#key-1`,
+    }
 
-    const jwt = await new SignJWT(jwtPayload)
-      .setProtectedHeader({
-        alg: 'ES256',
-        typ: 'JWT',
-        kid: `${issuerDid.value}#key-1`
-      })
-      .sign(privateKey)
+    if (!issuerKey.key_ref) {
+      res.status(500).json({ error: 'Issuer key reference not available for signing' })
+      return
+    }
+
+    const jwt = await signJwt(jwtPayload, jwtHeader, issuerKey.key_ref)
 
     console.log(`✅ Credential issued successfully with schema validation`)
 

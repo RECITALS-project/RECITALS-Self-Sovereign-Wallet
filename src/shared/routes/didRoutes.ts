@@ -1,14 +1,15 @@
 import { Did } from '../../db/entities/Did.js'
 import { dbConnection } from '../../db/index.js'
-import { Request, Response } from "express"
+import { Request, Response } from 'express'
 import { Participant } from '../../db/entities/Participant.js'
-import { exportJWK, importPKCS8 } from 'jose'
-import { Key } from "../../db/entities/Key.js";
-import { generateSideosDid } from '../../../didMethods/sideos.js';
+import { DidKey } from "../../db/entities/Key.js";
+import { createSideosDidFromPublicKeyJwk } from '../../../didMethods/sideos.js';
 import { blockchainService } from '../../services/blockchain/DatabaseBlockchainService.js';
+import { agent } from '../../agent/index.js';
+import { p256 } from '@noble/curves/p256'
 
 export async function createDid(req: Request<{ participantTitle: string }>, res: Response): Promise<void> {
-  try{
+  try {
     const participantRepo = dbConnection.getRepository(Participant)
     console.log('Creating DID for participant title:', req.body.participantTitle)
     const participant = await participantRepo.findOneBy({ title: req.body.participantTitle })
@@ -38,25 +39,30 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
       return
     }
 
-    const { didValue, publicPEM, privatePEM } = await generateSideosDid();
-    
-    // Convert PEM private key to JWK format for jose compatibility
-    // Use extractable: true to allow exporting as JWK
-    const privateKey = await importPKCS8(privatePEM, 'ES256', { extractable: true })
-    const privateJwk = await exportJWK(privateKey)
-    privateJwk.alg = 'ES256'
-    privateJwk.use = 'sig'
-    privateJwk.kid = 'key-1'
-    
-    // Extract public key JWK (for blockchain)
+    // Create key inside KMS (private key never leaves the KMS)
+    const managedKey = await agent.keyManagerCreate({
+      kms: 'local',
+      type: 'Secp256r1',
+      meta: { algorithms: ['ES256'] },
+    })
+
+    // Build public JWK from KMS public key (compressed SEC1 format)
+    const publicKeyBytes = p256.ProjectivePoint
+      .fromHex(managedKey.publicKeyHex)
+      .toRawBytes(false)
+    const x = Buffer.from(publicKeyBytes.slice(1, 33)).toString('base64url')
+    const y = Buffer.from(publicKeyBytes.slice(33, 65)).toString('base64url')
     const publicJwk = {
-      kty: privateJwk.kty,
-      crv: privateJwk.crv,
-      x: privateJwk.x,
-      y: privateJwk.y,
-      alg: privateJwk.alg,
-      use: privateJwk.use,
+      kty: 'EC',
+      crv: 'P-256',
+      x,
+      y,
+      alg: 'ES256',
+      use: 'sig',
+      kid: 'key-1',
     }
+
+    const didValue = await createSideosDidFromPublicKeyJwk(publicJwk)
 
     // ✅ STEP 1: Register DID on blockchain (public, immutable)
     const controllerId = req.body.controller ? String(req.body.controller) : null
@@ -74,11 +80,12 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
       controller: didValue,
     })
 
-    // ✅ STEP 3: Store private key in application DB (private)
-    const keyRepo = dbConnection.getRepository(Key)
-    const key = new Key()
+    // ✅ STEP 3: Store key reference and public key only (private key stays in KMS)
+    const keyRepo = dbConnection.getRepository(DidKey)
+    const key = new DidKey()
     key.did = didValue
-    key.private_jwk = JSON.stringify(privateJwk)
+    key.key_ref = managedKey.kid
+    key.public_jwk = JSON.stringify(publicJwk)
     await keyRepo.save(key)
 
     // ✅ STEP 4: Store application-level DID record (links to participant)
@@ -93,6 +100,125 @@ export async function createDid(req: Request<{ participantTitle: string }>, res:
   } catch (err) {
     console.error('Failed to create did:', err)
     res.status(500).json({ error: 'Failed to create did', details: err instanceof Error ? err.message : String(err) })
+  }
+}
+
+/**
+ * Create a DID from a client-managed public JWK (device-held key).
+ * The backend never stores the private key; it only stores the public JWK
+ * and registers the DID and verification method on the blockchain.
+ */
+export async function createDidFromPublicKey(req: Request, res: Response): Promise<void> {
+  try {
+    const { participantTitle, publicJwk, controller } = req.body as {
+      participantTitle?: string
+      publicJwk?: unknown
+      controller?: string | null
+    }
+
+    if (!participantTitle) {
+      res.status(400).json({ error: 'participantTitle is required' })
+      return
+    }
+
+    if (!publicJwk || typeof publicJwk !== 'object') {
+      res.status(400).json({ error: 'publicJwk is required and must be an object' })
+      return
+    }
+
+    const participantRepo = dbConnection.getRepository(Participant)
+    const participant = await participantRepo.findOneBy({ title: participantTitle })
+    if (!participant) {
+      res.status(404).json({ error: `Participant with title ${participantTitle} not found.` })
+      return
+    }
+
+    const didRepo = dbConnection.getRepository(Did)
+
+    // Ensure participant does not already have an active DID
+    const existingDid = await didRepo.findOne({
+      where: { participant_id: { id: participant.id } },
+      relations: ['participant_id'],
+    })
+
+    if (existingDid && existingDid.status === 'active') {
+      res.status(400).json({
+        error: `Participant "${participantTitle}" already has an active DID.`,
+        existingDid: existingDid.value,
+        hint: 'Each participant can only have one active DID. Deactivate the existing DID first if you need to create a new one.',
+      })
+      return
+    }
+
+    const jwk = publicJwk as {
+      kty?: string
+      crv?: string
+      x?: string
+      y?: string
+      alg?: string
+      use?: string
+      kid?: string
+      [key: string]: unknown
+    }
+
+    if (jwk.kty !== 'EC' || jwk.crv !== 'P-256' || !jwk.x || !jwk.y) {
+      res.status(400).json({
+        error: 'publicJwk must be an EC P-256 JWK with x and y coordinates',
+      })
+      return
+    }
+
+    const normalizedJwk = {
+      kty: 'EC',
+      crv: 'P-256',
+      x: jwk.x,
+      y: jwk.y,
+      alg: jwk.alg ?? 'ES256',
+      use: jwk.use ?? 'sig',
+      kid: jwk.kid ?? 'key-1',
+    }
+
+    const didValue = await createSideosDidFromPublicKeyJwk(normalizedJwk)
+
+    // STEP 1: Register DID on blockchain
+    const controllerId = controller ? String(controller) : null
+    await blockchainService.registerDid({
+      did: didValue,
+      controller: controllerId,
+    })
+
+    // STEP 2: Add verification method to blockchain
+    await blockchainService.addVerificationMethod({
+      did: didValue,
+      keyId: normalizedJwk.kid ?? 'key-1',
+      keyType: 'JsonWebKey2020',
+      publicKey: JSON.stringify(normalizedJwk),
+      controller: didValue,
+    })
+
+    // STEP 3: Store public JWK only (no key_ref; private key is on device)
+    const keyRepo = dbConnection.getRepository(DidKey)
+    const key = new DidKey()
+    key.did = didValue
+    key.key_ref = null
+    key.public_jwk = JSON.stringify(normalizedJwk)
+    await keyRepo.save(key)
+
+    // STEP 4: Store application-level DID record linked to participant
+    const did = new Did()
+    did.value = didValue
+    did.participant_id = participant
+    did.status = 'active'
+    await didRepo.save(did)
+
+    console.log(`✅ DID ${didValue} created from client public key and registered on blockchain`)
+    res.status(201).json(did)
+  } catch (err) {
+    console.error('Failed to create DID from public key:', err)
+    res.status(500).json({
+      error: 'Failed to create DID from public key',
+      details: err instanceof Error ? err.message : String(err),
+    })
   }
 }
 

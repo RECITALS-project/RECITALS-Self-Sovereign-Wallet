@@ -1,5 +1,5 @@
 import { dbConnection } from '../../db/index.js'
-import { Key } from '../../db/entities/Key.js'
+import { DidKey } from '../../db/entities/Key.js'
 import { blockchainService } from './DatabaseBlockchainService.js'
 
 /**
@@ -22,26 +22,28 @@ export async function ensureDidRegisteredOnBlockchain(didValue: string): Promise
       }
     }
 
-    // Find the private key for this DID
-    const keyRepo = dbConnection.getRepository(Key)
+    // Find the key record for this DID
+    const keyRepo = dbConnection.getRepository(DidKey)
     const keyRecord = await keyRepo.findOneBy({ did: didValue })
     
     if (!keyRecord) {
-      console.warn(`⚠️  No private key found for DID ${didValue}, cannot register on blockchain`)
+      console.warn(`⚠️  No key record found for DID ${didValue}, cannot register on blockchain`)
       return false
     }
+    let publicJwk: Record<string, string> | null = null
+    let keyId = 'key-1'
 
-    // Extract public key from private JWK
-    const privateJwk = JSON.parse(keyRecord.private_jwk)
-    
-    // For ECDSA keys, the public key is the x and y coordinates
-    const publicJwk = {
-      kty: privateJwk.kty,
-      crv: privateJwk.crv,
-      x: privateJwk.x,
-      y: privateJwk.y,
-      alg: privateJwk.alg || 'ES256',
-      use: privateJwk.use || 'sig',
+    if (keyRecord.public_jwk) {
+      const parsedPublicJwk = JSON.parse(keyRecord.public_jwk) as Record<string, string>
+      publicJwk = parsedPublicJwk
+      if (parsedPublicJwk.kid) {
+        keyId = parsedPublicJwk.kid
+      }
+    }
+
+    if (!publicJwk) {
+      console.warn(`⚠️  No public key found for DID ${didValue}, cannot register on blockchain`)
+      return false
     }
 
     // Register DID on blockchain (if not already registered)
@@ -66,7 +68,7 @@ export async function ensureDidRegisteredOnBlockchain(didValue: string): Promise
     try {
       await blockchainService.addVerificationMethod({
         did: didValue,
-        keyId: privateJwk.kid || 'key-1',
+        keyId,
         keyType: 'JsonWebKey2020',
         publicKey: JSON.stringify(publicJwk),
         controller: didValue,

@@ -5,6 +5,7 @@
 import { Router } from 'express'
 import {
   createDid,
+  createDidFromPublicKey,
   getDid,
   getDidByValue,
   getAllDids,
@@ -16,8 +17,11 @@ import {
 export function createDidRouter(): Router {
   const router = Router()
 
-  // Create DID
+  // Create DID with server-managed key
   router.post('/dids', createDid)
+
+  // Create DID from client-managed public JWK (device-held key)
+  router.post('/dids/from-public-key', createDidFromPublicKey)
 
   // Get all DIDs
   router.get('/dids', getAllDids)

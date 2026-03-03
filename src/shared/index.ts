@@ -10,8 +10,9 @@ import { createDidDidDocument, getAllDidDidDocuments, getDidDidDocument,
           updateDidDidDocument, deleteDidDidDocument } from './routes/didDidDocumentRoutes.js'  
 
 const app = express()
-const PORT = 3000
+const PORT = process.env.PORT || 3000
 app.use(express.json())
+
 
 app.post('/participants', createParticipant)
 app.get('/participants/:id', getParticipant)
@@ -34,6 +35,7 @@ app.get('/did-did-documents/:id', getDidDidDocument)
 app.get('/did-did-documents', getAllDidDidDocuments)
 app.patch('/did-did-documents/:id', updateDidDidDocument)
 app.delete('/did-did-documents/:id', deleteDidDidDocument)
+
 
 // Initialize databases and start server
 async function startServer() {

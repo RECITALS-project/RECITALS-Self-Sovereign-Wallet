@@ -24,14 +24,17 @@ if (process.env.NODE_ENV !== 'production' && kmsSecretKey === 'default_secret') 
 
 const secretBox = new SecretBox(kmsSecretKey)
 
+const kms = {
+  local: new KeyManagementSystem(
+    new PrivateKeyStore(dbConnection, secretBox)
+  ),
+}
+
+
 export const agentPlugins = [
   new KeyManager({
     store: new KeyStore(dbConnection),
-    kms: {
-      local: new KeyManagementSystem(
-        new PrivateKeyStore(dbConnection, secretBox)
-      ),
-    },
+    kms,
   }),
   new DIDManager({
     store: new DIDStore(dbConnection),

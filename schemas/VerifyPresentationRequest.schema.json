@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recitals.local/schemas/VerifyPresentationRequest.schema.json",
+  "title": "VerifyPresentationRequest",
+  "description": "Request body for POST /verify (Verifier service)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verifiablePresentation", "challenge", "domain"],
+  "properties": {
+    "verifiablePresentation": {
+      "type": "string",
+      "description": "VP JWT from holder"
+    },
+    "challenge": {
+      "type": "string",
+      "description": "Challenge that was issued with the presentation request"
+    },
+    "domain": {
+      "type": "string",
+      "description": "Domain that was issued with the presentation request"
+    }
+  }
+}

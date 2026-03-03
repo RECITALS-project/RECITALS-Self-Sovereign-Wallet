@@ -8,7 +8,7 @@ export class AutoMigration1765885737693 implements MigrationInterface {
         await queryRunner.query(`CREATE TABLE "challenges" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "requestId" varchar NOT NULL, "challenge" varchar NOT NULL, "domain" varchar NOT NULL, "policyName" varchar NOT NULL, "query" text NOT NULL, "used" boolean NOT NULL DEFAULT (0), "created_at" datetime NOT NULL DEFAULT (datetime('now')), "expires_at" datetime NOT NULL, CONSTRAINT "UQ_4496d5bddaf1355ed21476dfa69" UNIQUE ("requestId"), CONSTRAINT "UQ_3c59c2e607ccd30686e55b2c1a2" UNIQUE ("challenge"))`);
         await queryRunner.query(`CREATE INDEX "IDX_4496d5bddaf1355ed21476dfa6" ON "challenges" ("requestId") `);
         await queryRunner.query(`CREATE INDEX "IDX_3c59c2e607ccd30686e55b2c1a" ON "challenges" ("challenge") `);
-        await queryRunner.query(`CREATE TABLE "key" ("id" varchar PRIMARY KEY NOT NULL, "did" varchar NOT NULL, "private_jwk" text NOT NULL, "created_at" datetime NOT NULL DEFAULT (datetime('now')))`);
+        await queryRunner.query(`CREATE TABLE "did_key" ("id" varchar PRIMARY KEY NOT NULL, "did" varchar NOT NULL, "private_jwk" text NOT NULL, "created_at" datetime NOT NULL DEFAULT (datetime('now')))`);
         await queryRunner.query(`CREATE TABLE "did_did_document" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "created_at" datetime NOT NULL DEFAULT (datetime('now')), "updated_at" datetime NOT NULL DEFAULT (datetime('now')), "did_id" integer, "did_document_id" integer)`);
         await queryRunner.query(`CREATE TABLE "did_document" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "alsoKnownAs" json NOT NULL, "controller" json NOT NULL, "verificationMethod" json NOT NULL, "authentication" json NOT NULL, "assertionMethod" json NOT NULL, "keyAgreement" json NOT NULL, "capabilityInvocation" json NOT NULL, "capabilityDelegation" json NOT NULL, "service" json NOT NULL, "created_at" datetime NOT NULL DEFAULT (datetime('now')), "updated_at" datetime NOT NULL DEFAULT (datetime('now')))`);
         await queryRunner.query(`CREATE TABLE "did" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "value" varchar NOT NULL, "status" varchar NOT NULL, "created_at" datetime NOT NULL DEFAULT (datetime('now')), "updated_at" datetime NOT NULL DEFAULT (datetime('now')), "participant_id" integer)`);
@@ -36,7 +36,7 @@ export class AutoMigration1765885737693 implements MigrationInterface {
         await queryRunner.query(`DROP TABLE "did"`);
         await queryRunner.query(`DROP TABLE "did_document"`);
         await queryRunner.query(`DROP TABLE "did_did_document"`);
-        await queryRunner.query(`DROP TABLE "key"`);
+        await queryRunner.query(`DROP TABLE "did_key"`);
         await queryRunner.query(`DROP INDEX "IDX_3c59c2e607ccd30686e55b2c1a"`);
         await queryRunner.query(`DROP INDEX "IDX_4496d5bddaf1355ed21476dfa6"`);
         await queryRunner.query(`DROP TABLE "challenges"`);

@@ -1,6 +1,8 @@
 // Execute with: node --loader ts-node/esm sideos.ts
 
 import { webcrypto as crypto } from "crypto";
+import { exportSPKI, importJWK } from "jose";
+import type { JWK } from "jose";
 
 /**
  * Base58 encode for Uint8Array using Bitcoin alphabet.
@@ -80,4 +82,27 @@ export async function generateSideosDid() {
   const privatePEM = derToPEM(pkcs8, "PRIVATE KEY");
 
   return { didValue, publicPEM, privatePEM };
+}
+
+function pemToDer(pem: string): Uint8Array {
+  const b64 = pem
+    .replace(/-----BEGIN PUBLIC KEY-----/g, "")
+    .replace(/-----END PUBLIC KEY-----/g, "")
+    .replace(/\s+/g, "");
+  return new Uint8Array(Buffer.from(b64, "base64"));
+}
+
+export async function createSideosDidFromPublicKeyJwk(publicJwk: JWK) {
+  if (publicJwk.kty !== 'EC') {
+    throw new Error('Unsupported JWK type for Sideos DID')
+  }
+  const publicKey = await importJWK(publicJwk, "ES256")
+  const spkiPem = await exportSPKI(publicKey as CryptoKey);
+  const spkiDer = pemToDer(spkiPem);
+
+  const digest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", spkiDer)
+  );
+  const b58 = base58Encode(digest);
+  return `did:sideos:v001:${b58}`;
 }
