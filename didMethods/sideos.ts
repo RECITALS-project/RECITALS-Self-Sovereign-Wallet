@@ -4,6 +4,12 @@ import { webcrypto as crypto } from "crypto";
 import { exportSPKI, importJWK } from "jose";
 import type { JWK } from "jose";
 
+// Ensure global crypto is available for libraries (like jose) that expect WebCrypto
+// at globalThis.crypto in a Node environment.
+if (!(globalThis as any).crypto) {
+  ;(globalThis as any).crypto = crypto as unknown as Crypto
+}
+
 /**
  * Base58 encode for Uint8Array using Bitcoin alphabet.
  */

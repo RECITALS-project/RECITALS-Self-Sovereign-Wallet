@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recitals-ssw-veramo.example.com/schemas/SubmitVpRequest.schema.json",
+  "title": "SubmitVpRequest",
+  "type": "object",
+  "description": "Client-signed VP (key on device; no server-side signing)",
+  "required": ["verifiablePresentation"],
+  "properties": {
+    "verifiablePresentation": {
+      "type": "string",
+      "description": "Pre-signed VP JWT from the wallet client"
+    }
+  },
+  "additionalProperties": false
+}

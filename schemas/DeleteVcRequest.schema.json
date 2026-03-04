@@ -1,9 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://recitals.local/schemas/DeleteVcRequest.schema.json",
+  "$id": "https://recitals-ssw-veramo.example.com/schemas/DeleteVcRequest.schema.json",
   "title": "DeleteVcRequest",
   "type": "object",
-  "additionalProperties": false,
   "required": ["ids"],
   "properties": {
     "ids": {
@@ -12,7 +11,8 @@
         "type": "integer"
       },
       "minItems": 1,
-      "description": "Wallet credential record IDs to delete"
+      "description": "IDs of VC records to delete from the holder wallet"
     }
-  }
+  },
+  "additionalProperties": false
 }

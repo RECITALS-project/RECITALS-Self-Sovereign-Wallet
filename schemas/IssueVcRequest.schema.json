@@ -1,14 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://recitals.local/schemas/IssueVcRequest.schema.json",
+  "$id": "https://recitals-ssw-veramo.example.com/schemas/IssueVcRequest.schema.json",
   "title": "IssueVcRequest",
-  "description": "Request body for POST /issue-vc (Issuer service)",
   "type": "object",
-  "additionalProperties": false,
   "required": ["type", "subjectData", "issuerAlias"],
   "properties": {
     "type": {
       "type": "string",
+      "minLength": 1,
       "description": "Credential type name (e.g. MedicalLicenseCredential)"
     },
     "subjectData": {
@@ -17,7 +16,9 @@
     },
     "issuerAlias": {
       "type": "string",
+      "minLength": 1,
       "description": "Participant title for issuer (role=\"issuer\")"
     }
-  }
+  },
+  "additionalProperties": false
 }

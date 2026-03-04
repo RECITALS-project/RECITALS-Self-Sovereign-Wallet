@@ -311,110 +311,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /did-documents:
-    post:
-      summary: Create DID Document template
-      tags: [Shared]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DidDocument'
-      responses:
-        '201':
-          description: DID Document created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DidDocument'
-        '500':
-          $ref: '#/components/responses/InternalError'
-    get:
-      summary: List DID Documents
-      tags: [Shared]
-      responses:
-        '200':
-          description: List of DID Documents
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/DidDocument'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /did-documents/{id}:
-    get:
-      summary: Get DID Document by ID
-      tags: [Shared]
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: DID Document
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DidDocument'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-    patch:
-      summary: Update DID Document
-      tags: [Shared]
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DidDocument'
-      responses:
-        '200':
-          description: Updated DID Document
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DidDocument'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-    delete:
-      summary: Delete DID Document
-      tags: [Shared]
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-      responses:
-        '204':
-          description: DID Document deleted
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
   /request-vc:
     post:
       summary: Holder requests a Verifiable Credential from an issuer
@@ -483,6 +379,7 @@ paths:
       description: |
         Server signs the VP using the holder key stored in the backend.
         For the standard self-sovereign flow (key on device), use POST /submit-vp instead.
+      deprecated: true
       tags: [Holder]
       requestBody:
         required: true
@@ -774,30 +671,6 @@ components:
           type: array
           items:
             type: string
-    DidDocument:
-      type: object
-      description: Application-level DID Document template stored in DB
-      properties:
-        id:
-          type: integer
-        alsoKnownAs:
-          type: object
-        controller:
-          type: object
-        verificationMethod:
-          type: object
-        authentication:
-          type: object
-        assertionMethod:
-          type: object
-        keyAgreement:
-          type: object
-        capabilityInvocation:
-          type: object
-        capabilityDelegation:
-          type: object
-        service:
-          type: object
     IssueVcRequest:
       type: object
       required: [type, subjectData, issuerAlias]
@@ -870,6 +743,9 @@ components:
               jti:
                 type: string
                 nullable: true
+              jwt:
+                type: string
+                description: VC JWT as stored in the holder wallet
               vcData:
                 type: object
                 description: Decoded VC structure or error info

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recitals-ssw.example.com/schemas/CreateDidFromPublicKeyRequest.schema.json",
+  "title": "CreateDidFromPublicKeyRequest",
+  "type": "object",
+  "required": ["participant_id", "publicJwk"],
+  "properties": {
+    "participant_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Participant ID that will own the DID"
+    },
+    "publicJwk": {
+      "type": "object",
+      "description": "Public JWK for the holder's device key",
+      "properties": {
+        "kty": { "type": "string", "const": "EC" },
+        "crv": { "type": "string", "const": "P-256" },
+        "x": { "type": "string" },
+        "y": { "type": "string" },
+        "kid": { "type": "string" }
+      },
+      "required": ["kty", "crv", "x", "y"],
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

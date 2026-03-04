@@ -1,23 +1,24 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://recitals.local/schemas/DidUpdate.schema.json",
+  "$id": "https://recitals-ssw.example.com/schemas/DidUpdate.schema.json",
   "title": "DidUpdate",
-  "description": "Request body for PATCH /dids/{id} (Shared service)",
   "type": "object",
-  "additionalProperties": false,
   "properties": {
     "value": {
       "type": "string",
-      "description": "DID value"
+      "description": "Updated DID value"
     },
     "participant_id": {
       "type": "integer",
-      "description": "Linked participant ID"
+      "minimum": 1,
+      "description": "Updated participant owner ID"
     },
     "status": {
       "type": "string",
       "enum": ["active", "deactivated"],
-      "description": "DID status"
+      "description": "Lifecycle status of the DID"
     }
-  }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
 }

@@ -1,19 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://recitals.local/schemas/CreateDidRequest.schema.json",
+  "$id": "https://recitals-ssw.example.com/schemas/CreateDidRequest.schema.json",
   "title": "CreateDidRequest",
-  "description": "Request body for POST /dids (Shared service)",
   "type": "object",
-  "additionalProperties": false,
-  "required": ["participantTitle"],
+  "required": ["participant_id"],
   "properties": {
-    "participantTitle": {
-      "type": "string",
-      "description": "Title of the participant to create the DID for"
-    },
-    "controller": {
-      "type": ["string", "null"],
-      "description": "Optional controller identifier"
+    "participant_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Numeric ID of the participant for whom the DID will be created"
     }
-  }
+  },
+  "additionalProperties": false
 }

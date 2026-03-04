@@ -110,7 +110,9 @@ export async function listVcsRoute(req: Request, res: Response): Promise<void> {
         created_at: vc.created_at,
         // Include jti (JWT ID) from the VC payload for better tracking
         jti: decoded ? decoded.jti || null : null,
-        vcData
+        // Expose the raw VC JWT so the wallet client can build VPs
+        jwt: vc.jwt,
+        vcData,
       }
     })
 

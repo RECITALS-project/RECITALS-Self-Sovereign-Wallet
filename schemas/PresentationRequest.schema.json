@@ -1,15 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://recitals.local/schemas/PresentationRequest.schema.json",
+  "$id": "https://recitals-ssw-veramo.example.com/schemas/PresentationRequest.schema.json",
   "title": "PresentationRequest",
-  "description": "Request body for POST /request (Verifier service). Create a presentation request / challenge.",
   "type": "object",
-  "additionalProperties": false,
   "required": ["policyName"],
   "properties": {
     "policyName": {
       "type": "string",
-      "description": "Policy identifier mapped to a DIF Presentation Exchange definition (e.g. \"medicalLicensure\", \"ageVerification\")"
+      "minLength": 1,
+      "description": "Policy identifier mapped to a DIF Presentation Exchange definition (e.g. \"medicalLicensure\")"
     }
-  }
+  },
+  "additionalProperties": false
 }
