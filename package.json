@@ -24,6 +24,7 @@
   "description": "",
   "type": "module",
   "dependencies": {
+    "@noble/curves": "^1.9.1",
     "@or13/did-jwk": "^0.0.4",
     "@sphereon/openid4vci-client": "^0.4.0",
     "@veramo/core": "^6.0.0",
@@ -34,7 +35,6 @@
     "@veramo/did-resolver": "^6.0.0",
     "@veramo/key-manager": "^6.0.0",
     "@veramo/kms-local": "^6.0.0",
-    "@noble/curves": "^1.9.1",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "axios": "^1.9.0",
@@ -51,6 +51,7 @@
     "@types/express": "^5.0.3",
     "@types/node": "^22.15.24",
     "@types/uuid": "^10.0.0",
+    "@vitest/coverage-v8": "^2.1.9",
     "ts-node": "^10.9.2",
     "typeorm": "^0.3.28",
     "typeorm-ts-node-esm": "^0.3.20",
