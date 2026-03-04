@@ -1,10 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://recitals.local/schemas/VerifyPresentationRequest.schema.json",
+  "$id": "https://recitals-ssw-veramo.example.com/schemas/VerifyPresentationRequest.schema.json",
   "title": "VerifyPresentationRequest",
-  "description": "Request body for POST /verify (Verifier service)",
   "type": "object",
-  "additionalProperties": false,
   "required": ["verifiablePresentation", "challenge", "domain"],
   "properties": {
     "verifiablePresentation": {
@@ -13,11 +11,12 @@
     },
     "challenge": {
       "type": "string",
-      "description": "Challenge that was issued with the presentation request"
+      "description": "Expected nonce for replay protection"
     },
     "domain": {
       "type": "string",
-      "description": "Domain that was issued with the presentation request"
+      "description": "Expected audience / verifier domain"
     }
-  }
+  },
+  "additionalProperties": false
 }

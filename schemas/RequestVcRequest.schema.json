@@ -1,22 +1,24 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://recitals.local/schemas/RequestVcRequest.schema.json",
+  "$id": "https://recitals-ssw-veramo.example.com/schemas/RequestVcRequest.schema.json",
   "title": "RequestVcRequest",
   "type": "object",
-  "additionalProperties": false,
   "required": ["type", "subjectData", "issuerAlias"],
   "properties": {
     "type": {
       "type": "string",
+      "minLength": 1,
       "description": "Credential type name (e.g. MedicalLicenseCredential)"
     },
     "subjectData": {
       "type": "object",
-      "description": "CredentialSubject data; id is overridden with the holder DID"
+      "description": "CredentialSubject data; id is overridden with holder DID"
     },
     "issuerAlias": {
       "type": "string",
-      "description": "Participant title for issuer (role = \"issuer\")"
+      "minLength": 1,
+      "description": "Participant title for issuer (role=\"issuer\")"
     }
-  }
+  },
+  "additionalProperties": false
 }

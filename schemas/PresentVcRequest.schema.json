@@ -1,23 +1,26 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://recitals.local/schemas/PresentVcRequest.schema.json",
+  "$id": "https://recitals-ssw-veramo.example.com/schemas/PresentVcRequest.schema.json",
   "title": "PresentVcRequest",
   "type": "object",
-  "additionalProperties": false,
   "required": ["challenge", "domain", "vcIds"],
   "properties": {
     "challenge": {
-      "type": "string"
+      "type": "string",
+      "description": "Nonce provided by verifier"
     },
     "domain": {
-      "type": "string"
+      "type": "string",
+      "description": "Verifier domain / audience"
     },
     "vcIds": {
       "type": "array",
       "items": {
         "type": "integer"
       },
-      "minItems": 1
+      "minItems": 1,
+      "description": "IDs of VC records in the holder wallet"
     }
-  }
+  },
+  "additionalProperties": false
 }
