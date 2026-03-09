@@ -69,8 +69,9 @@ export async function requestVcRoute(req: Request, res: Response): Promise<void>
     subjectData.id = holderDid
     console.log(`✅ Using holder DID automatically: ${holderDid}`)
 
-    // Call the issuer to issue the VC
-    const issuerResponse = await fetch('http://localhost:3002/issue-vc', {
+    // Call the issuer (use ISSUER_URL in Docker e.g. http://issuer:3002, else localhost)
+    const issuerBaseUrl = process.env.ISSUER_URL || 'http://localhost:3002'
+    const issuerResponse = await fetch(`${issuerBaseUrl.replace(/\/$/, '')}/issue-vc`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
