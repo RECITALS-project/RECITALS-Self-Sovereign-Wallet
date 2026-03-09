@@ -9,6 +9,7 @@
     "start:verifier": "node --loader ts-node/esm src/verifier/index.ts",
     "migrate": "node --loader ts-node/esm src/db/runMigrations.ts",
     "migrate:blockchain": "node --loader ts-node/esm src/db/runBlockchainMigrations.ts",
+    "create:databases": "node --loader ts-node/esm scripts/create-databases.ts",
     "reset:databases": "node --loader ts-node/esm scripts/reset-databases.ts",
     "kpi:seed": "node --loader ts-node/esm src/scripts/generate-kpi-data.ts",
     "kpi:security": "node --loader ts-node/esm src/scripts/kpi-security-test.ts",

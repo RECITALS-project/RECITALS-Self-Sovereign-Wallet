@@ -9,7 +9,10 @@ env/
 
 __pycache__/
 
+# SQLite DBs (created by npm run migrate / create:databases; live in project-root/data/ or Docker volume)
+/data/
 veramo.sqlite
+blockchain.sqlite
 node_modules
 
 # Vitest

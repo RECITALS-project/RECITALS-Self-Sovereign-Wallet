@@ -14,37 +14,40 @@ This wallet acts as a **Holder** for Verifiable Credentials and interacts with a
 
 ## Getting Started
 
-### 1. Install required packages
+**After cloning**, the SQLite database files do not exist. Create them and run migrations once, then start the services.
+
+### 1. Install dependencies
 ```bash
 npm install
 ```
 
-### 2. Create database tables
+### 2. Create databases and run migrations
 
-**Application database:**
+Creates the `data/` directory and the SQLite files (`data/veramo.sqlite`, `data/blockchain.sqlite`), then runs all migrations.
+
 ```bash
-npm run migrate
+npm run create:databases
 ```
 
-**Blockchain database:**
+Alternatively you can run the two migration scripts separately:
 ```bash
-# Option 1: Run migrations manually
-npm run migrate:blockchain
-
-# Option 2: Migrations run automatically when starting the shared service
-# (see step 3 below)
+npm run migrate              # application DB
+npm run migrate:blockchain    # blockchain DB
 ```
 
 ### 3. Start APIs
 ```bash
-# Terminal 1: Holder API
-npm run start:api 
+# Terminal 1: Shared (participants, DIDs)
+npm run start:shared
 
-# Terminal 2: Issuer API
+# Terminal 2: Holder
+npm run start:holder
+
+# Terminal 3: Issuer
 npm run start:issuer
 
-# Terminal 3: Verifier API
-npm run start:verifier 
+# Terminal 4: Verifier
+npm run start:verifier
 ```
 
 ---

@@ -1,0 +1,72 @@
+services:
+  shared:
+    build: .
+    container_name: recitals-shared
+    command: ["npm", "run", "start:shared"]
+    environment:
+      PORT: 3000
+      KMS_SECRET_KEY: ${KMS_SECRET_KEY:-changeme}
+      NODE_ENV: ${NODE_ENV:-production}
+      USE_HSM: ${USE_HSM:-false}
+      DB_SYNCHRONIZE: "true"
+      DB_PATH: /app/data
+    ports:
+      - "3000:3000"
+    volumes:
+      - recitals-data:/app/data
+
+  holder:
+    build: .
+    container_name: recitals-holder
+    depends_on: [shared]
+    command: ["npm", "run", "start:holder"]
+    environment:
+      HOLDER_PORT: 3001
+      ISSUER_URL: http://issuer:3002
+      KMS_SECRET_KEY: ${KMS_SECRET_KEY:-changeme}
+      NODE_ENV: ${NODE_ENV:-production}
+      USE_HSM: ${USE_HSM:-false}
+      DB_SYNCHRONIZE: "false"
+      DB_PATH: /app/data
+    ports:
+      - "3001:3001"
+    volumes:
+      - recitals-data:/app/data
+
+  issuer:
+    build: .
+    container_name: recitals-issuer
+    depends_on: [shared]
+    command: ["npm", "run", "start:issuer"]
+    environment:
+      ISSUER_PORT: 3002
+      KMS_SECRET_KEY: ${KMS_SECRET_KEY:-changeme}
+      NODE_ENV: ${NODE_ENV:-production}
+      USE_HSM: ${USE_HSM:-false}
+      DB_SYNCHRONIZE: "false"
+      DB_PATH: /app/data
+    ports:
+      - "3002:3002"
+    volumes:
+      - recitals-data:/app/data
+
+  verifier:
+    build: .
+    container_name: recitals-verifier
+    depends_on: [shared]
+    command: ["npm", "run", "start:verifier"]
+    environment:
+      VERIFIER_PORT: 3003
+      KMS_SECRET_KEY: ${KMS_SECRET_KEY:-changeme}
+      NODE_ENV: ${NODE_ENV:-production}
+      USE_HSM: ${USE_HSM:-false}
+      DB_SYNCHRONIZE: "false"
+      DB_PATH: /app/data
+    ports:
+      - "3003:3003"
+    volumes:
+      - recitals-data:/app/data
+
+volumes:
+  recitals-data:
+

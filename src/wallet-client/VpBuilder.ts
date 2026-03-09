@@ -3,8 +3,13 @@ import type { DeviceKeySigner } from './DeviceKeySigner.js'
 export interface BuildVpOptions {
   /** Holder DID that owns the credentials and key (e.g. did:sideos:holder-1) */
   holderDid: string
-  /** Key identifier used by DeviceKeySigner (usually `${holderDid}#key-1`) */
+  /** Key identifier used by DeviceKeySigner (e.g. 'holder-key-1' or `${holderDid}#key-1`) */
   keyId: string
+  /**
+   * Optional kid for the JWT header. Should match the DID document verification method id
+   * (e.g. `${holderDid}#key-1`) so the verifier can resolve the key. If omitted, keyId is used.
+   */
+  headerKid?: string
   /** Challenge / nonce from verifier (or holder backend) */
   challenge: string
   /** Audience / domain string (who the VP is for) */
@@ -69,7 +74,7 @@ export async function buildVpJwt(
   signer: DeviceKeySigner,
   options: BuildVpOptions,
 ): Promise<string> {
-  const { holderDid, keyId, challenge, domain, verifiableCredentials } = options
+  const { holderDid, keyId, headerKid, challenge, domain, verifiableCredentials } = options
 
   await signer.getOrCreateKey(keyId)
 
@@ -93,7 +98,7 @@ export async function buildVpJwt(
   const header = {
     alg: 'ES256',
     typ: 'JWT' as const,
-    kid: keyId,
+    kid: headerKid ?? keyId,
   }
 
   const encodedHeader = base64UrlEncodeString(JSON.stringify(header))
