@@ -17,7 +17,7 @@ This Self-Sovereign Wallet (SSW) implements a complete Verifiable Credential (VC
 3. **Automatic Blockchain Registration**: DIDs are automatically registered on the blockchain when:
    - Created via `POST /dids`
    - Used in `POST /request-vc` (if not already registered)
-   - Used in `POST /present-vp` (if not already registered)
+   - Used in `POST /present-vc` (if not already registered)
 
 For detailed initialization steps, see [INITIALIZATION.md](./INITIALIZATION.md).
 
@@ -375,13 +375,6 @@ curl -X POST http://localhost:3003/verify \
 - `PATCH /dids/:id` - Update DID
 - `DELETE /dids/:id` - Deactivate DID
 
-#### DID Documents
-- `POST /did-documents` - Create DID document
-- `GET /did-documents` - List all DID documents
-- `GET /did-documents/:id` - Get DID document by ID
-- `PATCH /did-documents/:id` - Update DID document
-- `DELETE /did-documents/:id` - Delete DID document
-
 ---
 
 ### Holder Service (Port 3001)
@@ -394,7 +387,8 @@ curl -X POST http://localhost:3003/verify \
 - `GET /list-vcs` - List all stored VCs
 - `POST /list-vcs` - List VCs (with query filter)
 - `POST /present-vc` - Create and present VP
-- `DELETE /delete-vc` - Delete VC (by JTI - needs update)
+- `POST /submit-vp` - Submit a client-signed VP (recommended)
+- `DELETE /delete-vc` - Delete VC (by stored VC UUID `id`)
 
 ---
 

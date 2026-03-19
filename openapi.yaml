@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: |
     REST APIs for the RECITALS SSW Veramo-based services:
-    - Shared service (participants, DIDs, DID documents)
+    - Shared service (participants, DIDs)
     - Holder wallet service
     - Issuer service
     - Verifier service
@@ -730,7 +730,8 @@ components:
             type: object
             properties:
               id:
-                type: integer
+                type: string
+                format: uuid
               type:
                 type: string
               issuer:
@@ -760,7 +761,8 @@ components:
         vcIds:
           type: array
           items:
-            type: integer
+            type: string
+            format: uuid
     PresentVcResponse:
       type: object
       properties:
@@ -788,7 +790,8 @@ components:
         ids:
           type: array
           items:
-            type: integer
+            type: string
+            format: uuid
     DeleteVcResponse:
       type: object
       properties:
@@ -797,11 +800,13 @@ components:
         deletedIds:
           type: array
           items:
-            type: integer
+            type: string
+            format: uuid
         ignoredIds:
           type: array
           items:
-            type: integer
+            type: string
+            format: uuid
     PresentationRequest:
       type: object
       required: [policyName]

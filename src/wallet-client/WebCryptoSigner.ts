@@ -4,6 +4,7 @@
  * This is a reference for the cross-platform wallet; not used by the backend.
  */
 import type { DeviceKeySigner } from './DeviceKeySigner.js'
+import { loadKey, saveKey, type StoredKey } from './NodeKeyStore.js'
 
 const ALG = { name: 'ECDSA', hash: 'SHA-256' } as const
 const CURVE = 'P-256'
@@ -135,6 +136,31 @@ function openKeyDb(): Promise<IDBDatabase> {
 
 async function loadKeyPair(keyId: string): Promise<CryptoKeyPair | undefined> {
   if (!hasIndexedDb()) {
+    // Node path: use file‑based keystore
+    const stored = await loadKey(keyId)
+    if (!stored) return undefined
+
+    const publicKey = await crypto.subtle.importKey(
+      'jwk',
+      stored.publicJwk,
+      { name: 'ECDSA', namedCurve: CURVE },
+      true,
+      ['verify'],
+    )
+
+    const privateKey = await crypto.subtle.importKey(
+      'jwk',
+      stored.privateJwk,
+      { name: 'ECDSA', namedCurve: CURVE },
+      false,
+      ['sign'],
+    )
+
+    return { publicKey, privateKey } as CryptoKeyPair
+  }
+
+  // existing IndexedDB branch stays the same below
+  if (!hasIndexedDb()) {
     return memoryKeyStore.get(keyId)
   }
 
@@ -153,9 +179,20 @@ async function loadKeyPair(keyId: string): Promise<CryptoKeyPair | undefined> {
 
 async function saveKeyPair(keyId: string, pair: CryptoKeyPair): Promise<void> {
   if (!hasIndexedDb()) {
-    memoryKeyStore.set(keyId, pair)
+    const publicJwk = await crypto.subtle.exportKey('jwk', pair.publicKey)
+    const privateJwk = await crypto.subtle.exportKey('jwk', pair.privateKey)
+
+    await saveKey({
+      keyId,
+      publicJwk: publicJwk as JsonWebKey,
+      privateJwk: privateJwk as JsonWebKey,
+      createdAt: new Date().toISOString(),
+    })
     return
   }
+
+  // existing IndexedDB branch unchanged
+  memoryKeyStore.set(keyId, pair)
 
   const db = await openKeyDb()
   return new Promise((resolve, reject) => {
@@ -173,10 +210,12 @@ export class WebCryptoSigner implements DeviceKeySigner {
     const existing = await loadKeyPair(keyId)
     if (existing) return
 
+    const extractable = !hasIndexedDb() // Node: true (we need to export); browser: false
+
     const pair = await crypto.subtle.generateKey(
       { name: 'ECDSA', namedCurve: CURVE },
-      false, // non-extractable private key – behaves like a device key
-      KEY_USAGE
+      extractable,
+      KEY_USAGE,
     )
     await saveKeyPair(keyId, pair as CryptoKeyPair)
   }

@@ -19,15 +19,19 @@ export async function requestPresentationRoute(req: Request, res: Response): Pro
     }
 
     // ✅ LOAD DIF PRESENTATION EXCHANGE DEFINITIONS
-    const presentationDefinitionsPath = path.join(
-      __dirname,
-      '../config/presentation-definitions.json'
-    )
+    // In Docker we often execute from `dist/`, but the JSON file lives under `src/`.
+    const presentationDefinitionsCandidates = [
+      path.join(__dirname, '../config/presentation-definitions.json'), // when running from src
+      path.resolve(__dirname, '../../../../src/verifier/config/presentation-definitions.json'), // when running from dist
+    ]
+
+    const presentationDefinitionsPath =
+      presentationDefinitionsCandidates.find((p) => fs.existsSync(p)) ?? presentationDefinitionsCandidates[0]
 
     if (!fs.existsSync(presentationDefinitionsPath)) {
       res.status(500).json({
         error: 'Presentation definitions file not found',
-        path: presentationDefinitionsPath
+        path: presentationDefinitionsPath,
       })
       return
     }

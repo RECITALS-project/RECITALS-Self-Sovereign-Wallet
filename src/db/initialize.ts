@@ -7,6 +7,7 @@ import { dbConnection, blockchainDbConnection } from './index.js'
 export interface DatabaseInitOptions {
   initializeBlockchain?: boolean
   runBlockchainMigrations?: boolean
+  runAppMigrations?: boolean
 }
 
 /**
@@ -20,6 +21,7 @@ export async function initializeDatabases(
   const {
     initializeBlockchain = true,
     runBlockchainMigrations = true,
+    runAppMigrations = false,
   } = options
 
   try {
@@ -27,6 +29,10 @@ export async function initializeDatabases(
     if (!dbConnection.isInitialized) {
       await dbConnection.initialize()
       console.log('✅ Application database connected')
+    }
+    if (runAppMigrations) {
+      await dbConnection.runMigrations()
+      console.log('✅ Application migrations completed')
     }
 
     // Initialize blockchain database if requested

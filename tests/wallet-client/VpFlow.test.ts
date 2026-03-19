@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import crypto from 'node:crypto'
 import { importJWK, jwtVerify } from 'jose'
-import { WebCryptoSigner } from '../../src/wallet-client/WebCryptoSigner.js'
-import { buildAndSubmitVp } from '../../src/wallet-client/VpBuilder.js'
+import { WebCryptoSigner } from '../../src/wallet-client/WebCryptoSigner'
+import { buildAndSubmitVp } from '../../src/wallet-client/VpBuilder'
 import { Response as FetchResponse } from 'node-fetch'
 
 beforeAll(() => {

@@ -3,25 +3,31 @@
   "$id": "https://recitals-ssw.example.com/schemas/CreateDidFromPublicKeyRequest.schema.json",
   "title": "CreateDidFromPublicKeyRequest",
   "type": "object",
-  "required": ["participant_id", "publicJwk"],
+  "required": ["participantTitle", "publicJwk"],
   "properties": {
-    "participant_id": {
-      "type": "integer",
-      "minimum": 1,
-      "description": "Participant ID that will own the DID"
+    "participantTitle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Participant title that will own the DID (must exist)"
     },
     "publicJwk": {
       "type": "object",
-      "description": "Public JWK for the holder's device key",
+      "description": "EC P-256 public JWK for the device-held key (private key never sent)",
       "properties": {
         "kty": { "type": "string", "const": "EC" },
         "crv": { "type": "string", "const": "P-256" },
-        "x": { "type": "string" },
-        "y": { "type": "string" },
-        "kid": { "type": "string" }
+        "x": { "type": "string", "minLength": 1, "description": "Base64url-encoded X coordinate" },
+        "y": { "type": "string", "minLength": 1, "description": "Base64url-encoded Y coordinate" },
+        "alg": { "type": "string", "default": "ES256" },
+        "use": { "type": "string", "default": "sig" },
+        "kid": { "type": "string", "default": "key-1" }
       },
       "required": ["kty", "crv", "x", "y"],
       "additionalProperties": true
+    },
+    "controller": {
+      "type": ["string", "null"],
+      "description": "Optional controller identifier (stored on blockchain record)"
     }
   },
   "additionalProperties": false

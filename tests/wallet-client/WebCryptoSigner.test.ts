@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import crypto from 'node:crypto'
 import { importJWK, jwtVerify } from 'jose'
-import { WebCryptoSigner } from '../../src/wallet-client/WebCryptoSigner.js'
+import { WebCryptoSigner } from '../../src/wallet-client/WebCryptoSigner'
 
 function base64UrlEncodeString(value: string): string {
   const bytes = new TextEncoder().encode(value)

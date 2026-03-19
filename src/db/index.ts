@@ -13,6 +13,11 @@ import { VerificationMethod } from './entities/blockchain/VerificationMethod.js'
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 import { mkdirSync, existsSync } from 'fs';
+import { AutoMigration1765885737693 } from './migrations/1765885737693-AutoMigration.js'
+import { KeyRefSupport1767000000000 } from './migrations/1767000000000-KeyRefSupport.js'
+import { RenameKeyTable1767001000000 } from './migrations/1767001000000-RenameKeyTable.js'
+import { RemovePrivateJwk1769600000000 } from './migrations/1769600000000-RemovePrivateJwk.js'
+import { CreateBlockchainTables1766000000000 } from './migrations/blockchain/1766000000000-CreateBlockchainTables.js'
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -34,6 +39,31 @@ function ensureDbDir(dir: string): void {
 }
 ensureDbDir(dbDir)
 
+function dedupeMigrations(migrations: Array<string | Function>): Array<string | Function> {
+  const seen = new Set<string>()
+  const out: Array<string | Function> = []
+  for (const m of migrations) {
+    // TypeORM detects duplicates by the migration INSTANCE `.name` (not necessarily the class name).
+    // Some upstream packages ship migrations whose class names differ but instance `.name` collides
+    // with local migrations. Deduplicate on the same key TypeORM uses.
+    let key: string
+    if (typeof m === 'function') {
+      try {
+        const inst = new (m as any)()
+        key = typeof inst?.name === 'string' && inst.name.length ? inst.name : m.name
+      } catch {
+        key = m.name
+      }
+    } else {
+      key = String(m)
+    }
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(m)
+  }
+  return out
+}
+
 // Application database (private data, custom entities)
 export const dbConnection = new DataSource({
   type: 'sqlite',
@@ -49,7 +79,14 @@ export const dbConnection = new DataSource({
     VerifiableCredential,
     PresentationChallenge,
   ]) as Array<string | Function>,
-  migrations: [__dirname + '/migrations/*.{ts,js}', ...veramoMigrations],
+  // Explicitly list local migrations to avoid duplicate discovery issues.
+  migrations: dedupeMigrations([
+    AutoMigration1765885737693,
+    KeyRefSupport1767000000000,
+    RenameKeyTable1767001000000,
+    RemovePrivateJwk1769600000000,
+    ...veramoMigrations,
+  ]),
 })
 
 // Blockchain simulation database (public, immutable DID records)
@@ -62,6 +99,6 @@ export const blockchainDbConnection = new DataSource({
     DidRecord,
     VerificationMethod,
   ],
-  migrations: [__dirname + '/migrations/blockchain/*.{ts,js}'],
+  migrations: dedupeMigrations([CreateBlockchainTables1766000000000]),
   logging: false,
 })
