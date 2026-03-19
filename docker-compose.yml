@@ -7,8 +7,13 @@ services:
       PORT: 3000
       KMS_SECRET_KEY: ${KMS_SECRET_KEY:-changeme}
       NODE_ENV: ${NODE_ENV:-production}
+      # Required when using extensionless relative imports with ts-node/esm.
+      NODE_OPTIONS: "--experimental-specifier-resolution=node"
       USE_HSM: ${USE_HSM:-false}
-      DB_SYNCHRONIZE: "true"
+      # Use migrations as the source of truth (avoid auto-sync creating tables before migrations run).
+      DB_SYNCHRONIZE: "false"
+      TS_NODE_SKIP_IGNORE: "true"
+      TS_NODE_TRANSPILE_ONLY: "true"
       DB_PATH: /app/data
     ports:
       - "3000:3000"
@@ -25,8 +30,11 @@ services:
       ISSUER_URL: http://issuer:3002
       KMS_SECRET_KEY: ${KMS_SECRET_KEY:-changeme}
       NODE_ENV: ${NODE_ENV:-production}
+      NODE_OPTIONS: "--experimental-specifier-resolution=node"
       USE_HSM: ${USE_HSM:-false}
       DB_SYNCHRONIZE: "false"
+      TS_NODE_SKIP_IGNORE: "true"
+      TS_NODE_TRANSPILE_ONLY: "true"
       DB_PATH: /app/data
     ports:
       - "3001:3001"
@@ -42,8 +50,11 @@ services:
       ISSUER_PORT: 3002
       KMS_SECRET_KEY: ${KMS_SECRET_KEY:-changeme}
       NODE_ENV: ${NODE_ENV:-production}
+      NODE_OPTIONS: "--experimental-specifier-resolution=node"
       USE_HSM: ${USE_HSM:-false}
       DB_SYNCHRONIZE: "false"
+      TS_NODE_SKIP_IGNORE: "true"
+      TS_NODE_TRANSPILE_ONLY: "true"
       DB_PATH: /app/data
     ports:
       - "3002:3002"
@@ -59,8 +70,11 @@ services:
       VERIFIER_PORT: 3003
       KMS_SECRET_KEY: ${KMS_SECRET_KEY:-changeme}
       NODE_ENV: ${NODE_ENV:-production}
+      NODE_OPTIONS: "--experimental-specifier-resolution=node"
       USE_HSM: ${USE_HSM:-false}
       DB_SYNCHRONIZE: "false"
+      TS_NODE_SKIP_IGNORE: "true"
+      TS_NODE_TRANSPILE_ONLY: "true"
       DB_PATH: /app/data
     ports:
       - "3003:3003"

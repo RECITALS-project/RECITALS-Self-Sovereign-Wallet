@@ -3,6 +3,7 @@ venv/
 env/
 
 /node_modules
+dist/
 
 .vscode/
 .idea/
@@ -19,3 +20,11 @@ node_modules
 .vitest
 coverage
 reports/
+tests/reports/
+
+# Local env/secrets
+.env
+
+# Demo / local artifacts
+*.tar
+wallet-device-keys.json.enc

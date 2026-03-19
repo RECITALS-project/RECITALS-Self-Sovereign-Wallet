@@ -8,9 +8,13 @@ RUN npm ci
 
 # Copy source code and supporting files
 COPY src ./src
+COPY scripts ./scripts
 COPY didMethods ./didMethods
 COPY openapi.yaml ./openapi.yaml
 COPY schemas ./schemas
+
+# Build TypeScript to dist/ so runtime doesn't depend on ts-node/esm
+RUN npm run build
 
 # Default environment (can be overridden by docker-compose / CI)
 ENV NODE_ENV=production

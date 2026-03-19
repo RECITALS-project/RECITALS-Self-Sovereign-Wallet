@@ -8,7 +8,8 @@
     "ids": {
       "type": "array",
       "items": {
-        "type": "integer"
+        "type": "string",
+        "format": "uuid"
       },
       "minItems": 1,
       "description": "IDs of VC records to delete from the holder wallet"

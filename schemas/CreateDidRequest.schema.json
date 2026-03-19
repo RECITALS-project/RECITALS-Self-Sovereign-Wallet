@@ -3,12 +3,16 @@
   "$id": "https://recitals-ssw.example.com/schemas/CreateDidRequest.schema.json",
   "title": "CreateDidRequest",
   "type": "object",
-  "required": ["participant_id"],
+  "required": ["participantTitle"],
   "properties": {
-    "participant_id": {
-      "type": "integer",
-      "minimum": 1,
-      "description": "Numeric ID of the participant for whom the DID will be created"
+    "participantTitle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Participant title for whom the DID will be created (must exist)"
+    },
+    "controller": {
+      "type": ["string", "null"],
+      "description": "Optional controller identifier (stored on blockchain record)"
     }
   },
   "additionalProperties": false
